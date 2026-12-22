@@ -29,17 +29,20 @@ struct ScansView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 PageHeader(eyebrow: "Progress", title: "Your record") {
-                    Button {
-                        main.startScan(isPlus: store.isPlus)
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(Theme.onBrand)
-                            .frame(width: 44, height: 44)
-                            .background(Theme.brandFill, in: Circle())
+                    // No button while the next scan isn't due: the day is under Coming up.
+                    if !main.mustWait(cadence: profile.cadence) {
+                        Button {
+                            main.startScan(isPlus: store.isPlus, cadence: profile.cadence)
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(Theme.onBrand)
+                                .frame(width: 44, height: 44)
+                                .background(Theme.brandFill, in: Circle())
+                        }
+                        .buttonStyle(PressScaleStyle())
+                        .accessibilityLabel("New scan")
                     }
-                    .buttonStyle(PressScaleStyle())
-                    .accessibilityLabel("New scan")
                 }
                 .reveal(appeared, delay: 0)
 
@@ -110,7 +113,7 @@ struct ScansView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             Button("Start baseline scan") {
-                main.startScan(isPlus: store.isPlus)
+                main.startScan(isPlus: store.isPlus, cadence: profile.cadence)
             }
             .buttonStyle(PrimaryButtonStyle())
             .padding(.top, 18)
@@ -288,9 +291,10 @@ struct ScansView: View {
                 }
             }
             .card(padding: 0)
-            Text("\(schedule.cadence.title) scans. Change the rhythm in Profile.")
+            Text("\(schedule.cadence.title) scans. The scanner opens on the day one is due. Change the rhythm in Profile.")
                 .font(.footnote)
                 .foregroundStyle(Theme.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

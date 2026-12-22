@@ -1,0 +1,57 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.cream {
+  background: var(--cream);
+  color: var(--stage);
+}
+
+.evergreen {
+  background: var(--evergreen);
+  color: var(--cream);
+}
+
+a.button:hover {
+  transform: translateY(-2px);
+}
+
+.compact {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 0.9375rem;
+}
+
+/* Not a button, and doesn't look like one. */
+.soon {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 56px;
+  padding-left: 5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.soon i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 5px rgb(237 190 98 / 0.22);
+}
+
+.compactSoon {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}

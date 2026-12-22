@@ -45,7 +45,7 @@ struct RemindersStep: View {
                 Text("Time for your next scan")
                     .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                Text("A quick scan today keeps your progress map up to date.")
+                Text("Five photos today keep your record comparable.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

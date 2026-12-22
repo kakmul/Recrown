@@ -363,27 +363,16 @@ struct HeadPointCloudView: View {
     }()
 }
 
-/// Explains the two colors of the density map.
-struct DensityLegend: View {
+/// Says that the sample head is only an example. Its coloring stands for nothing that was
+/// measured, on this head or on anyone's.
+struct ExampleHeadTag: View {
     var body: some View {
-        HStack(spacing: 18) {
-            item("Dense", color: Theme.brand)
-            item("Thinning", color: Theme.gold)
-        }
-        .font(.system(.caption, weight: .medium))
-        .foregroundStyle(Theme.inkSecondary)
-        // The legend can sit on top of the head, so it brings its own dark backing.
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.black.opacity(0.32), in: Capsule())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Density map. Green is dense, gold is thinning.")
-    }
-
-    private func item(_ label: String, color: Color) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Text(label)
-        }
+        Text("Example 3D model")
+            .font(.system(.caption, weight: .medium))
+            .foregroundStyle(Theme.inkSecondary)
+            // It can sit on top of the head, so it brings its own dark backing.
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.black.opacity(0.32), in: Capsule())
     }
 }

@@ -38,15 +38,22 @@ struct RoutineView: View {
                         .padding(.top, 22)
                         .reveal(appeared, delay: 0.06)
                 } else {
-                    weekStrip
-                        .padding(.top, 20)
+                    WeekDatePicker(day: $day, log: routine.log, daily: daily)
+                        .padding(.top, 18)
                         .reveal(appeared, delay: 0.06)
 
-                    if !daily.isEmpty {
-                        statsRow
-                            .padding(.top, 12)
-                            .reveal(appeared, delay: 0.1)
+                    TreatmentHeatmapCard(
+                        log: routine.log,
+                        daily: daily,
+                        start: routine.log.firstDay() ?? .now,
+                        selected: day
+                    ) { picked in
+                        day = picked
+                    }
+                    .padding(.top, 16)
+                    .reveal(appeared, delay: 0.1)
 
+                    if !daily.isEmpty {
                         checklist(title: "Daily", icon: "sun.max", treatments: daily)
                             .padding(.top, 26)
                             .reveal(appeared, delay: 0.16)
@@ -70,12 +77,6 @@ struct RoutineView: View {
                         .card(padding: 16)
                         .padding(.top, 16)
                         .reveal(appeared, delay: 0.26)
-                    }
-
-                    if !daily.isEmpty {
-                        monthSection
-                            .padding(.top, 26)
-                            .reveal(appeared, delay: 0.3)
                     }
 
                     Text("Recrown keeps a record of what you tick off. It doesn’t tell you what to use: follow your doctor’s directions or the product label.")
@@ -129,69 +130,6 @@ struct RoutineView: View {
         .card(padding: 20)
     }
 
-    // MARK: - Week
-
-    /// The last seven days, today last. Tapping one shows, and edits, that day.
-    private var weekStrip: some View {
-        HStack(spacing: 0) {
-            ForEach(RoutineLog.lastDays(7), id: \.self) { date in
-                let isSelected = Calendar.current.isDate(date, inSameDayAs: day)
-                let fraction = routine.log.fraction(on: date, daily: daily)
-                let logged = !routine.log.done(on: date).isEmpty
-                Button {
-                    day = date
-                } label: {
-                    VStack(spacing: 8) {
-                        Text(date.formatted(.dateTime.weekday(.narrow)))
-                            .font(.system(.caption, weight: .semibold))
-                            .foregroundStyle(isSelected ? Theme.ink : Theme.inkTertiary)
-                        ZStack {
-                            if daily.isEmpty {
-                                Circle()
-                                    .fill(logged ? Theme.brand.opacity(0.16) : Color.clear)
-                                Circle()
-                                    .strokeBorder(Theme.stroke, lineWidth: 3)
-                            } else {
-                                ProgressRing(value: fraction, lineWidth: 3)
-                            }
-                            Text(date.formatted(.dateTime.day()))
-                                .font(.system(.footnote, design: .rounded, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                        }
-                        .frame(width: 36, height: 36)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(
-                        isSelected ? Theme.selectedFill : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(date.formatted(date: .complete, time: .omitted))
-                .accessibilityValue(daily.isEmpty
-                    ? (logged ? "Something logged" : "Nothing logged")
-                    : "\(Int((fraction * 100).rounded())) percent done")
-                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-            }
-        }
-        .card(padding: 6)
-        .animation(.snappy(duration: 0.2), value: day)
-        .sensoryFeedback(.selection, trigger: day)
-    }
-
-    private var statsRow: some View {
-        let streak = routine.log.streak(daily: daily)
-        let week = routine.log.completeDays(inLast: 7, daily: daily)
-        let month = routine.log.completeDays(inLast: 28, daily: daily)
-        return HStack(spacing: 10) {
-            StatTile(icon: "flame", value: "\(streak)", label: "Day streak")
-            StatTile(icon: "calendar", value: "\(week)/7", label: "This week")
-            StatTile(icon: "chart.bar", value: "\(month)/28", label: "Last 4 weeks")
-        }
-    }
-
     // MARK: - Checklist
 
     private func checklist(title: String, icon: String, treatments: [Treatment]) -> some View {
@@ -211,48 +149,6 @@ struct RoutineView: View {
             }
             .card(padding: 0)
             .sensoryFeedback(.selection, trigger: count)
-        }
-    }
-
-    // MARK: - Four weeks
-
-    /// The last four weeks as a grid of days, oldest first: the fuller the day, the deeper
-    /// its green.
-    private var monthSection: some View {
-        let days = RoutineLog.lastDays(28)
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
-        return VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Last 4 weeks", icon: "square.grid.3x3")
-            VStack(alignment: .leading, spacing: 12) {
-                LazyVGrid(columns: columns, spacing: 6) {
-                    ForEach(days, id: \.self) { date in
-                        let fraction = routine.log.fraction(on: date, daily: daily)
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(fraction > 0 ? Theme.brand.opacity(0.25 + 0.75 * fraction) : Theme.ink.opacity(0.06))
-                            .aspectRatio(1.5, contentMode: .fit)
-                            .overlay {
-                                if Calendar.current.isDateInToday(date) {
-                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                        .strokeBorder(Theme.gold, lineWidth: 1.5)
-                                }
-                            }
-                    }
-                }
-                HStack(spacing: 6) {
-                    Text("Nothing ticked")
-                    RoundedRectangle(cornerRadius: 3).fill(Theme.ink.opacity(0.06)).frame(width: 14, height: 10)
-                    RoundedRectangle(cornerRadius: 3).fill(Theme.brand.opacity(0.5)).frame(width: 14, height: 10)
-                    RoundedRectangle(cornerRadius: 3).fill(Theme.brand).frame(width: 14, height: 10)
-                    Text("Everything daily")
-                    Spacer()
-                }
-                .font(.caption)
-                .foregroundStyle(Theme.inkSecondary)
-            }
-            .card(padding: 16)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Last four weeks")
-            .accessibilityValue("\(routine.log.completeDays(inLast: 28, daily: daily)) of 28 days complete")
         }
     }
 }

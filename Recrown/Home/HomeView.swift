@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The dashboard: where the person stands today. The newest scan and its 3D model, when
-/// the next scan is due, today's routine and how far along the journey is. Everything on
+/// The dashboard: where the person stands today. The newest scan and its 3D model with
+/// the wait until the next one, today's routine and how far along the journey is. Everything on
 /// it comes from what is on this phone: the scans, the plan and what was ticked off.
 struct HomeView: View {
     let profile: UserProfile
@@ -12,15 +12,10 @@ struct HomeView: View {
     @State private var appeared = false
     /// The scan whose page is open.
     @State private var opened: Scan?
+    /// The day the routine shows, as picked in the header.
+    @State private var day = Calendar.current.startOfDay(for: .now)
 
-    private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: .now)
-        switch hour {
-        case 5..<12: return "Good morning"
-        case 12..<17: return "Good afternoon"
-        default: return "Good evening"
-        }
-    }
+    private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
     private var schedule: ScanSchedule? {
         main.latest.map { ScanSchedule(cadence: profile.cadence ?? .monthly, lastScan: $0.date) }
@@ -32,20 +27,27 @@ struct HomeView: View {
                 header
                     .reveal(appeared, delay: 0)
 
-                if let schedule {
-                    nextScanCard(schedule)
-                        .padding(.top, 18)
-                        .reveal(appeared, delay: 0.06)
+                if !profile.activeTreatments.isEmpty {
+                    WeekDatePicker(day: $day, log: routine.log, daily: profile.dailyTreatments)
+                        .padding(.top, 16)
+                        .reveal(appeared, delay: 0.04)
                 }
 
                 hero
-                    .padding(.top, schedule == nil ? 20 : 12)
+                    .padding(.top, 16)
                     .reveal(appeared, delay: 0.12)
 
-                if schedule != nil {
-                    statsRow
-                        .padding(.top, 12)
-                        .reveal(appeared, delay: 0.16)
+                if !profile.activeTreatments.isEmpty {
+                    TreatmentHeatmapCard(
+                        log: routine.log,
+                        daily: profile.dailyTreatments,
+                        start: routine.log.firstDay() ?? .now,
+                        selected: day
+                    ) { picked in
+                        day = picked
+                    }
+                    .padding(.top, 12)
+                    .reveal(appeared, delay: 0.16)
                 }
 
                 todaySection
@@ -74,7 +76,11 @@ struct HomeView: View {
             .padding(.bottom, 32)
         }
         .tabPage()
-        .onAppear { appeared = true }
+        .onAppear {
+            appeared = true
+            // Coming back to the tab shows today, also when it was left open overnight.
+            day = Calendar.current.startOfDay(for: .now)
+        }
         .fullScreenCover(item: $opened) { scan in
             ScanDetailView(scan: scan, profile: profile)
                 .environment(main)
@@ -83,36 +89,48 @@ struct HomeView: View {
 
     // MARK: - Header
 
+    /// The app's mark and name, and the routine's streak on the right.
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    LogoMark(color: Theme.gold)
-                        .frame(width: 20, height: 20)
-                    Text("Recrown")
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(Theme.inkTertiary)
-                    if store.isPlus {
-                        PlusBadge()
-                    }
-                }
-                Text(profile.firstName.isEmpty ? "\(greeting)." : "\(greeting), \(profile.firstName).")
-                    .font(.serif(.title2))
+        let daily = profile.dailyTreatments
+        return HStack(alignment: .center, spacing: 10) {
+            HStack(spacing: 10) {
+                LogoMark(color: Theme.gold)
+                    .frame(width: 32, height: 32)
+                Text("Recrown")
+                    .font(.serif(.title))
                     .foregroundStyle(Theme.ink)
-                    .padding(.top, 4)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            if store.isPlus {
+                PlusBadge()
+            }
 
             Spacer(minLength: 0)
 
-            Button {
-                main.tab = .profile
-            } label: {
-                Avatar(name: profile.firstName, size: 44)
+            if !daily.isEmpty {
+                let streak = routine.log.streak(daily: daily)
+                Button {
+                    main.tab = .routine
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(streak > 0 ? Theme.gold : Theme.inkTertiary)
+                        Text("\(streak)")
+                            .font(.system(.body, design: .rounded, weight: .bold))
+                            .foregroundStyle(Theme.ink)
+                            .contentTransition(.numericText())
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(Theme.ink.opacity(0.06), in: Capsule())
+                }
+                .buttonStyle(PressScaleStyle())
+                .animation(.snappy(duration: 0.22), value: streak)
+                .accessibilityLabel(streak == 1 ? "1-day streak" : "\(streak)-day streak")
+                .accessibilityHint("Opens your routine")
             }
-            .buttonStyle(PressScaleStyle())
-            .accessibilityLabel("Profile")
         }
     }
 
@@ -166,19 +184,30 @@ struct HomeView: View {
                     }
                     .frame(height: 156)
                 }
+                // One scan per rhythm: until the next is due, the wait stands where the
+                // New scan button will be.
+                let waits = main.mustWait(cadence: profile.cadence)
+                if let schedule, !waits {
+                    dueNote(schedule)
+                }
                 HStack(spacing: 10) {
-                    Button {
-                        main.startScan(isPlus: store.isPlus)
-                    } label: {
-                        Label("New scan", systemImage: "camera.viewfinder")
+                    if let schedule, waits {
+                        nextScanPill(schedule)
+                    } else {
+                        Button {
+                            main.startScan(isPlus: store.isPlus, cadence: profile.cadence)
+                        } label: {
+                            Label("New scan", systemImage: "camera.viewfinder")
+                        }
+                        .buttonStyle(CompactButtonStyle(isProminent: true))
                     }
-                    .buttonStyle(CompactButtonStyle(isProminent: true))
                     Button {
                         main.tab = .progress
                     } label: {
                         Label("Compare", systemImage: "rectangle.split.2x1")
                     }
                     .buttonStyle(CompactButtonStyle())
+                    .frame(maxWidth: waits ? 132 : .infinity)
                 }
             }
             .stageCard(padding: 16)
@@ -200,7 +229,7 @@ struct HomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 6)
                     Button("Start baseline scan") {
-                        main.startScan(isPlus: store.isPlus)
+                        main.startScan(isPlus: store.isPlus, cadence: profile.cadence)
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.top, 16)
@@ -212,99 +241,62 @@ struct HomeView: View {
 
     // MARK: - Next scan
 
-    private func nextScanCard(_ schedule: ScanSchedule) -> some View {
+    /// A line over the buttons once the next scan is due.
+    private func dueNote(_ schedule: ScanSchedule) -> some View {
         let days = schedule.daysUntilDue()
-        let isOverdue = days < 0
-        let isDue = days <= 0
-        let dueDay = schedule.due.formatted(date: .abbreviated, time: .omitted)
-        let title = isOverdue ? "Scan overdue" : days == 0 ? "Scan due today" : "Next scan"
-        let detail = isOverdue
-            ? "Your \(schedule.cadence.title.lowercased()) scan was due \(dueDay)."
-            : days == 0
-                ? "Take it in the same light as last time."
-                : "\(dueDay) · \(schedule.cadence.title)"
-
-        return Button {
-            main.startScan(isPlus: store.isPlus)
-        } label: {
-            HStack(spacing: 16) {
-                ZStack {
-                    ProgressRing(
-                        value: schedule.elapsed(),
-                        lineWidth: 5,
-                        color: isDue ? Theme.gold : Theme.brand
-                    )
-                    if isDue {
-                        Image(systemName: "camera.viewfinder")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(Theme.gold)
-                    } else {
-                        VStack(spacing: -2) {
-                            Text("\(days)")
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
-                                .foregroundStyle(Theme.ink)
-                            Text(days == 1 ? "day" : "days")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(Theme.inkSecondary)
-                        }
-                    }
-                }
-                .frame(width: 60, height: 60)
-                .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(.body, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.inkTertiary)
-                    .accessibilityHidden(true)
-            }
-            .card(padding: 16)
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Opens the scanner")
+        return Label(
+            days == 0
+                ? "Your next scan is due today."
+                : "Your next scan was due \(schedule.due.formatted(.dateTime.month(.abbreviated).day())).",
+            systemImage: "camera.viewfinder"
+        )
+        .font(.system(.footnote, weight: .medium))
+        .foregroundStyle(Theme.gold)
     }
 
-    // MARK: - Stats
-
-    private var statsRow: some View {
-        let daily = profile.dailyTreatments
-        let tracked = main.baseline.map { Journey(start: $0.date, span: nil).day() } ?? 0
+    /// Where the New scan button is once a scan is due: how long until then. Not a
+    /// button, since the scanner stays shut until the day comes.
+    private func nextScanPill(_ schedule: ScanSchedule) -> some View {
+        let days = schedule.daysUntilDue()
+        let due = schedule.due.formatted(.dateTime.month(.abbreviated).day())
         return HStack(spacing: 10) {
-            StatTile(icon: "camera.viewfinder", value: "\(main.scans.count)", label: main.scans.count == 1 ? "Scan" : "Scans")
-            StatTile(icon: "calendar", value: "\(tracked)", label: tracked == 1 ? "Day tracked" : "Days tracked")
-            if daily.isEmpty {
-                StatTile(
-                    icon: "scope",
-                    value: profile.tracksWholeScalp ? "All" : "\(profile.zones.count)",
-                    label: "Focus zones"
-                )
-            } else {
-                let streak = routine.log.streak(daily: daily)
-                StatTile(icon: "flame", value: "\(streak)", label: "Day streak")
+            ZStack {
+                ProgressRing(value: schedule.elapsed(), lineWidth: 3, color: Theme.gold, track: Theme.ink.opacity(0.16))
+                Image(systemName: "hourglass")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.gold)
             }
+            .frame(width: 32, height: 32)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Next scan · \(schedule.cadence.title)")
+                    .font(.caption)
+                    .foregroundStyle(Theme.inkSecondary)
+                Text("\(DayDistance.phrase(days)) · \(due)")
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
         }
+        .padding(.leading, 8)
+        .padding(.trailing, 12)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .background(Theme.ink.opacity(0.06), in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Next scan \(DayDistance.phrase(days).lowercased()), \(schedule.due.formatted(date: .long, time: .omitted))")
+        .accessibilityHint("The scanner opens again on that day")
     }
 
     // MARK: - Today
 
     private var todaySection: some View {
         let daily = profile.dailyTreatments
-        let done = routine.log.done(on: .now)
+        let done = routine.log.done(on: day)
         let count = daily.filter(done.contains).count
         return VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Today", icon: "checklist", link: "Routine") {
+            SectionHeader(title: isToday ? "Today" : day.formatted(.dateTime.weekday(.wide)), icon: "checklist", link: "Routine") {
                 main.tab = .routine
             }
             if daily.isEmpty {
@@ -336,7 +328,7 @@ struct HomeView: View {
             } else {
                 VStack(spacing: 0) {
                     HStack {
-                        Text(Date.now.formatted(.dateTime.weekday(.wide).month().day()))
+                        Text(day.formatted(.dateTime.weekday(.wide).month().day()))
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                         Spacer()
@@ -352,7 +344,7 @@ struct HomeView: View {
                     ForEach(daily) { treatment in
                         RowDivider(inset: 16)
                         RoutineRow(treatment: treatment, isDone: done.contains(treatment)) {
-                            routine.toggle(treatment)
+                            routine.toggle(treatment, on: day)
                         }
                     }
                 }

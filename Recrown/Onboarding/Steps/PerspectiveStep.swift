@@ -47,7 +47,7 @@ struct PerspectiveStep: View {
                 Text("The trend is what counts")
                     .font(.system(.body, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                Text("One heavy week says little. Scans taken weeks apart show whether anything is really changing.")
+                Text("One heavy week says little. Photos taken weeks apart make a real change easier to see.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

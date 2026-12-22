@@ -200,8 +200,8 @@ nonisolated enum Goal: String, Codable, CaseIterable, ChoiceOption {
     var subtitle: String? {
         switch self {
         case .stopLoss: "Hold on to what I have"
-        case .regrow: "Track regrowth zone by zone"
-        case .treatmentWorking: "Evidence instead of guesswork"
+        case .regrow: "Look for new growth in my photos"
+        case .treatmentWorking: "Dated photos instead of guesswork"
         case .monitor: "Catch changes early"
         case .doctorVisit: "Bring clear records to my dermatologist"
         }

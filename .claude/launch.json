@@ -1,0 +1,47 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "recrown-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/macbookpro/Documents/hairscanner/web",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3107"
+      ],
+      "port": 3107
+    },
+    {
+      "name": "recrown-web-production",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/macbookpro/Documents/hairscanner/web",
+        "run",
+        "start",
+        "--",
+        "-p",
+        "3108"
+      ],
+      "port": 3108
+    },
+    {
+      "name": "mesh-2-hair",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/macbookpro/Documents/mesh-2-hair/node_modules/vite/bin/vite.js",
+        "/Users/macbookpro/Documents/mesh-2-hair",
+        "--port",
+        "3210",
+        "--strictPort",
+        "--host",
+        "127.0.0.1"
+      ],
+      "port": 3210
+    }
+  ]
+}

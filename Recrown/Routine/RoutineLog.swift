@@ -76,6 +76,14 @@ nonisolated struct RoutineLog: Codable, Equatable, Sendable {
         days[key] = done.isEmpty ? nil : done
     }
 
+    /// The first day anything was ticked off. Nil while the log is empty.
+    func firstDay(calendar: Calendar = .current) -> Date? {
+        // The keys are zero-padded, so the smallest one is the earliest day.
+        guard let parts = days.keys.min()?.split(separator: "-").compactMap({ Int($0) }),
+              parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
     /// The share of the daily treatments ticked off on a day, 0 to 1. Zero when there are
     /// no daily treatments.
     func fraction(on date: Date, daily: [Treatment], calendar: Calendar = .current) -> Double {

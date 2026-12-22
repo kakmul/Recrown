@@ -69,7 +69,7 @@ struct GenderStep: View {
         SingleChoiceStep(
             eyebrow: name.isEmpty ? "About you" : "Nice to meet you, \(name)",
             title: "Which best describes you?",
-            subtitle: "Thinning tends to follow different patterns, so this helps us tailor your scalp map.",
+            subtitle: "Thinning tends to follow different patterns, so this decides which signs we list first.",
             options: Gender.allCases,
             selection: $model.profile.gender
         )
@@ -83,7 +83,7 @@ struct AgeStep: View {
         SingleChoiceStep(
             eyebrow: "About you",
             title: "How old are you?",
-            subtitle: "Hair changes with age. We use this to put your scans in context.",
+            subtitle: "Hair changes with age, so it’s noted with your baseline.",
             options: AgeRange.allCases,
             selection: $model.profile.age
         )
@@ -140,7 +140,7 @@ struct TreatmentsStep: View {
         MultiChoiceStep(
             eyebrow: "Your routine",
             title: "Are you using anything for your hair?",
-            subtitle: "Choose everything that applies. Your scans will show how your scalp responds over time.",
+            subtitle: "Choose everything that applies. It goes into your plan as your routine.",
             options: Treatment.allCases,
             selection: model.profile.treatments,
             toggle: { model.toggle($0) }

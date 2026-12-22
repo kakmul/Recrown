@@ -252,7 +252,7 @@ struct ProfileView: View {
     /// taken from the builder, which knows what this build does.
     private var dataNote: String {
         [
-            "Your photos, plan and routine log are stored on this iPhone. Recrown has no account and no server of its own.",
+            "Your photos, plan and routine log are stored on this iPhone, and there’s no account.",
             HeadModelBuilder.shared.disclosure,
         ].compactMap { $0 }.joined(separator: " ")
     }

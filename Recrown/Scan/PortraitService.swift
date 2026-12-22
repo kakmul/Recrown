@@ -50,8 +50,9 @@ nonisolated enum PortraitServiceError: LocalizedError, Equatable {
 /// measured should ever be read off it.
 ///
 /// The key travels inside the app, where anyone with the app can read it and spend the
-/// account's credit. That is acceptable for testing on your own phone and nowhere else:
-/// before release these calls have to go through a server that keeps the key.
+/// account's credit. That is acceptable for testing on your own phone and nowhere else, so
+/// only debug builds use it: a release build goes through `ScanRelay`. The words below are
+/// also in the server's `web/lib/relay/prompts.ts`; change them in both.
 nonisolated struct OpenAIPortraitClient: PortraitService {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
@@ -225,7 +226,8 @@ nonisolated struct OpenAIPortraitClient: PortraitService {
 
 nonisolated extension HeadModelConfiguration {
     /// The Info.plist entry the picture service's key is read from. It is filled in at
-    /// build time from `OPENAI_API_KEY`, which `Config/Secrets.xcconfig` sets.
+    /// build time from `OPENAI_API_KEY`, which `Config/Secrets.xcconfig` sets. Empty in a
+    /// release build.
     static let portraitKeyName = "OpenAIAPIKey"
 
     /// The service that tidies the photos before a model is built from them, if this build
@@ -237,8 +239,13 @@ nonisolated extension HeadModelConfiguration {
             return nil
         }
         #endif
+        #if DEBUG
         let key = (Bundle.main.object(forInfoDictionaryKey: portraitKeyName) as? String ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return key.isEmpty ? nil : OpenAIPortraitClient(apiKey: key)
+        if !key.isEmpty {
+            return OpenAIPortraitClient(apiKey: key)
+        }
+        #endif
+        return ScanRelay.baseURL.map { RelayPortraitClient(baseURL: $0) }
     }
 }

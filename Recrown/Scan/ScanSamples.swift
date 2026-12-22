@@ -80,16 +80,20 @@ enum ScanSamples {
         return store
     }
 
-    /// A routine log to go with the sample profile: most of the last four weeks ticked
-    /// off, a few days missed, the last week complete and today still open.
+    /// A routine log to go with the sample profile: most of the last nine weeks ticked
+    /// off, some days half done or missed, the last week complete and today still open.
     static func routineLog() -> RoutineLog {
         var log = RoutineLog()
-        let days = RoutineLog.lastDays(28)
+        let days = RoutineLog.lastDays(64)
         for (index, day) in days.enumerated() where index < days.count - 1 {
-            if ![8, 19].contains(index) {
+            // The week before today is complete; before that some days are half done
+            // and a few are missed, so the heatmap shows all of its colors.
+            let ago = days.count - 1 - index
+            let isRecent = ago <= 7
+            if isRecent || (ago % 11 != 0 && ago % 6 != 2) {
                 log.toggle(.minoxidil, on: day)
             }
-            if ![3, 13, 19].contains(index) {
+            if isRecent || (ago % 11 != 0 && ago % 5 != 3) {
                 log.toggle(.supplements, on: day)
             }
         }

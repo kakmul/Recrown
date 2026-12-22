@@ -1,0 +1,150 @@
+/* Recrown on the web: the app's warm ivory, deep evergreen and crown gold. */
+:root {
+  --stage: #0b1d18;
+  --stage-raised: #132a22;
+  --stage-line: #27463c;
+  --evergreen: #17463a;
+  --ivory: #f5f1e8;
+  --ivory-deep: #eae3d5;
+  --line: #e0d8c8;
+  --ink: #15120d;
+  --ink-soft: #5f574b;
+  --cream: #f4efe4;
+  --cream-soft: #a8b5ac;
+  --gold: #edbe62;
+  --gold-deep: #96630a;
+  --mint: #8fddbe;
+
+  --gutter: max(20px, 4.6vw);
+  --wide: 1280px;
+  --radius: 22px;
+  --display: var(--font-display), "New York", ui-serif, Georgia, serif;
+  --text: var(--font-text), -apple-system, system-ui, sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--stage);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 560;
+  letter-spacing: -0.026em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2.35rem, 5vw, 4.25rem);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--stage);
+}
+
+/* A full-width field of color; its content keeps to the page's column. */
+.band {
+  padding: clamp(76px, 10vw, 148px) max(var(--gutter), calc((100vw - var(--wide)) / 2));
+}
+
+.lede {
+  font-size: clamp(1.0625rem, 1.35vw, 1.25rem);
+  line-height: 1.5;
+  max-width: 34em;
+}
+
+.note {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+}

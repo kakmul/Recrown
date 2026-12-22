@@ -68,8 +68,22 @@ final class MainModel {
         isPlus || scanCount == 0
     }
 
+    /// Whether the next scan has to wait. Scans are a rhythm's length apart so that they
+    /// can be compared: once there is one, the scanner stays shut until the next is due.
+    static func mustWait(lastScan: Date?, cadence: ScanCadence?, now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard let lastScan else { return false }
+        return !ScanSchedule(cadence: cadence ?? .monthly, lastScan: lastScan, calendar: calendar).isDue(now)
+    }
+
+    /// True while the next scan isn't due yet.
+    func mustWait(cadence: ScanCadence?, now: Date = .now) -> Bool {
+        Self.mustWait(lastScan: latest?.date, cadence: cadence, now: now)
+    }
+
     /// Opens the scanner, or the offer when the scan asked for comes with Recrown Plus.
-    func startScan(isPlus: Bool) {
+    /// Does nothing while the next scan isn't due yet.
+    func startScan(isPlus: Bool, cadence: ScanCadence?, now: Date = .now) {
+        guard !mustWait(cadence: cadence, now: now) else { return }
         if Self.mayScan(isPlus: isPlus, scanCount: scans.count) {
             isScanning = true
         } else {

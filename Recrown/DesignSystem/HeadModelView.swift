@@ -88,14 +88,14 @@ struct HeadModelView: View {
     private var label: String {
         if assets?.isOwn == true {
             switch look {
-            case .thinning: return "3D model of your head with an example of a hair density map"
-            case .regrown: return "3D model of your head, with an example of a later scan’s density map"
+            case .thinning: return "3D model of your head, with example coloring"
+            case .regrown: return "3D model of your head, with an example of fuller hair"
             case .transforming: return "3D model of your head"
             }
         }
         return look == .regrown
             ? "3D head model, an example of a later scan with fuller hair"
-            : "3D head model with a hair density map"
+            : "Example 3D head model"
     }
 
     private var hint: some View {

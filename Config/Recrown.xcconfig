@@ -9,4 +9,13 @@ TRIPO_API_KEY =
 // and no Tripo key the app stops at the portrait. Set it in Secrets.xcconfig too.
 OPENAI_API_KEY =
 
+// Recrown's own server, which passes a scan's pictures on to both services and keeps the
+// keys. Only the host name: two slashes would start a comment here. A build without the keys
+// above, and every release build, uses this server.
+SCAN_SERVICE_HOST = recrown-five.vercel.app
+
 #include? "Secrets.xcconfig"
+
+// A release build never carries the keys, whatever Secrets.xcconfig says.
+TRIPO_API_KEY[config=Release] =
+OPENAI_API_KEY[config=Release] =

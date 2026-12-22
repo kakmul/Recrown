@@ -1,0 +1,460 @@
+/* Lies on top of the page's dark opening, so its glow runs on behind it. */
+.header {
+  position: relative;
+  z-index: 1;
+  height: 68px;
+  margin-bottom: -68px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 12px max(var(--gutter), calc((100vw - var(--wide)) / 2));
+  color: var(--cream);
+}
+
+.header > :last-child {
+  justify-self: end;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  min-height: 44px;
+  font: 600 1.3125rem/1 var(--display);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+.brand svg {
+  color: var(--gold);
+}
+
+.header nav {
+  display: flex;
+  gap: clamp(16px, 2.4vw, 32px);
+}
+
+.header nav a {
+  padding: 11px 0;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--stage-line);
+  white-space: nowrap;
+}
+
+.header nav a:hover {
+  text-decoration-color: var(--gold);
+}
+
+.main {
+  background: var(--ivory);
+}
+
+/* The dark opening. The glow sits behind the picture, as on the home page. */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(36px, 6vw, 96px);
+  padding: calc(68px + clamp(28px, 4vw, 64px)) max(var(--gutter), calc((100vw - var(--wide)) / 2)) clamp(52px, 6vw, 96px);
+  background: radial-gradient(ellipse 52vw 40vw at 78% 46%, #1f5747 0%, #133a2f 46%, rgb(11 29 24 / 0) 78%) var(--stage);
+  color: var(--cream);
+}
+
+.top h1,
+.open h1 {
+  font-size: clamp(2.625rem, 5.6vw, 5rem);
+  letter-spacing: -0.032em;
+}
+
+.top :global(.lede),
+.open :global(.lede) {
+  margin-top: 24px;
+  color: #c3cdc6;
+}
+
+.trail {
+  margin-bottom: 14px;
+}
+
+.trail a {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.trail a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.picture > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.picture img {
+  width: 100%;
+  border-radius: 22px;
+}
+
+.picture figcaption {
+  margin-top: 14px;
+  color: var(--cream-soft);
+}
+
+/* A phone cut off by the edge of the opening. */
+.phone {
+  height: clamp(320px, 34vw, 460px);
+  max-width: 320px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.phone img {
+  border-radius: 44px 44px 0 0;
+}
+
+/* A date or a span of time in large type, for guides about waiting. */
+.spans {
+  display: grid;
+  gap: 0;
+}
+
+.spans li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid rgb(244 239 228 / 0.18);
+}
+
+.spans li:last-child {
+  border-bottom: 1px solid rgb(244 239 228 / 0.18);
+}
+
+.spans strong {
+  flex: none;
+  color: var(--gold);
+  font: 560 clamp(1.5rem, 2.4vw, 2.125rem) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.spans span {
+  text-align: right;
+  line-height: 1.35;
+}
+
+.stages {
+  display: grid;
+}
+
+.text .stages li,
+.stages li {
+  position: relative;
+  padding: 0 0 30px 34px;
+}
+
+.stages li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--gold-deep);
+}
+
+.stages li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 32px;
+  bottom: -4px;
+  left: 6px;
+  width: 1px;
+  background: #cdbf9f;
+}
+
+.stages li:last-child {
+  padding-bottom: 0;
+}
+
+.stages strong {
+  display: block;
+  font: 560 1.5rem/1.35 var(--display);
+  letter-spacing: -0.015em;
+}
+
+.stages p {
+  margin-top: 4px;
+}
+
+table.table {
+  margin-bottom: 0;
+}
+
+table.table caption {
+  font: 600 1.1875rem/1.35 var(--text);
+  letter-spacing: 0;
+}
+
+table.table tbody th,
+table.table tbody td:nth-child(2) {
+  width: 33%;
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+/* The five photo angles, side by side. */
+.angles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: clamp(48px, 6vw, 88px);
+}
+
+.angles img {
+  border-radius: 18px;
+}
+
+.angles strong {
+  display: block;
+  margin-top: 14px;
+}
+
+.angles span {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.next {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(40px, 6vw, 96px);
+  padding: clamp(56px, 7vw, 104px) max(var(--gutter), calc((100vw - var(--wide)) / 2));
+  background: var(--ivory-deep);
+}
+
+.next h2 {
+  margin-bottom: 20px;
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+}
+
+.shelf li {
+  border-top: 1px solid #cfc4ae;
+}
+
+.shelf li:last-child {
+  border-bottom: 1px solid #cfc4ae;
+}
+
+.shelf a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 18px 0;
+  text-decoration: none;
+}
+
+.shelf strong {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.shelf span {
+  grid-row: 2;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.shelf svg {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  color: var(--gold-deep);
+  transition: transform 0.2s ease;
+}
+
+.shelf a:hover svg {
+  transform: translateX(5px);
+}
+
+/* The two list pages. */
+.open {
+  padding: calc(68px + clamp(28px, 4vw, 64px)) max(var(--gutter), calc((100vw - var(--wide)) / 2)) clamp(64px, 8vw, 120px);
+  background: radial-gradient(ellipse 60vw 34vw at 82% 0%, #1f5747 0%, #133a2f 46%, rgb(11 29 24 / 0) 78%) var(--stage);
+  color: var(--cream);
+}
+
+.open h1 {
+  max-width: 12em;
+}
+
+.open .shelf {
+  margin-top: clamp(40px, 5vw, 72px);
+}
+
+.open .shelf li {
+  border-color: rgb(244 239 228 / 0.18);
+}
+
+.open .shelf a {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  padding: clamp(18px, 1.9vw, 28px) 0;
+}
+
+.open .shelf strong {
+  font: 560 clamp(1.5rem, 2.7vw, 2.375rem) / 1.12 var(--display);
+  letter-spacing: -0.022em;
+}
+
+.open .shelf span {
+  grid-row: 1;
+  grid-column: 2;
+  color: var(--cream-soft);
+}
+
+.open .shelf svg {
+  grid-row: 1;
+  grid-column: 3;
+  color: var(--gold);
+}
+
+.open .shelf a:hover strong {
+  color: var(--gold);
+}
+
+.other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px 40px;
+  padding-block: clamp(48px, 6vw, 88px);
+}
+
+.other a {
+  color: var(--evergreen);
+  font-weight: 600;
+  text-underline-offset: 5px;
+}
+
+/* The way to the app, above the foot. */
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px clamp(32px, 6vw, 96px);
+  padding: clamp(60px, 7vw, 112px) max(var(--gutter), calc((100vw - var(--wide)) / 2));
+  background: var(--evergreen);
+  color: var(--cream);
+}
+
+.app h2 {
+  max-width: 9em;
+}
+
+.app :global(.lede) {
+  margin-bottom: 26px;
+  color: #c9d6ce;
+}
+
+@media (max-width: 800px) {
+  .top,
+  .next,
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .picture {
+    max-width: 460px;
+  }
+
+  .angles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 14px;
+  }
+
+  table.table tbody th,
+  table.table tbody td:nth-child(2) {
+    width: 100%;
+  }
+
+  .open .shelf a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .open .shelf span {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .open .shelf svg {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .header {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .header > :last-child {
+    display: none;
+  }
+}
+
+.intro {
+  margin-bottom: clamp(32px, 4vw, 56px);
+}
+
+@media print {
+  .header,
+  .next,
+  .intro,
+  .about,
+  .app {
+    display: none;
+  }
+}
+
+/* On paper: dark text on white, and nothing but the page itself. */
+@media print {
+  .main,
+  .top,
+  .open {
+    background: none;
+    color: #000;
+  }
+
+  .main + footer {
+    display: none;
+  }
+
+  .top,
+  .open {
+    padding: 0;
+  }
+
+  .top :global(.lede),
+  .spans strong,
+  .picture figcaption {
+    color: inherit;
+  }
+}

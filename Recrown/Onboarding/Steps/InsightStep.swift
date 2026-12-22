@@ -95,7 +95,7 @@ struct InsightStep: View {
                 Text("Too gradual for the mirror")
                     .font(.system(.body, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                Text("Day to day, your hair looks the same. Recrown measures the change you can’t see, so you can act on it early.")
+                Text("Day to day, your hair looks the same. Photos taken weeks apart can show a change you’d otherwise miss.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

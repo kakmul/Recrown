@@ -86,9 +86,41 @@ final class MainTests: XCTestCase {
         XCTAssertTrue(MainModel.mayScan(isPlus: true, scanCount: 12))
 
         let main = MainModel(store: store)
-        main.startScan(isPlus: false)
+        main.startScan(isPlus: false, cadence: .monthly)
         XCTAssertTrue(main.isScanning)
         XCTAssertFalse(main.showsPaywall)
+    }
+
+    func testAfterAScanTheNextOneWaitsUntilItIsDue() throws {
+        let last = day(2026, 12, 14, hour: 21)
+
+        // Nothing to wait for before the baseline.
+        XCTAssertFalse(MainModel.mustWait(lastScan: nil, cadence: .monthly, now: day(2026, 12, 22), calendar: calendar))
+        XCTAssertTrue(MainModel.mustWait(lastScan: last, cadence: .monthly, now: day(2026, 12, 14, hour: 22), calendar: calendar))
+        XCTAssertTrue(MainModel.mustWait(lastScan: last, cadence: .monthly, now: day(2027, 1, 13, hour: 23), calendar: calendar))
+        // The due day counts from its first minute, and so does every day after it.
+        XCTAssertFalse(MainModel.mustWait(lastScan: last, cadence: .monthly, now: day(2027, 1, 14, hour: 0), calendar: calendar))
+        XCTAssertFalse(MainModel.mustWait(lastScan: last, cadence: .monthly, now: day(2027, 2, 20), calendar: calendar))
+        // A shorter rhythm opens the scanner sooner; none chosen counts as monthly.
+        XCTAssertFalse(MainModel.mustWait(lastScan: last, cadence: .biweekly, now: day(2026, 12, 28), calendar: calendar))
+        XCTAssertTrue(MainModel.mustWait(lastScan: last, cadence: nil, now: day(2026, 12, 28), calendar: calendar))
+
+        let shots = Dictionary(uniqueKeysWithValues: ScanAngle.allCases.compactMap { angle in
+            ShotProcessor.make(from: ScanSamples.jpeg(for: angle, strokes: 40)).map { (angle, $0) }
+        })
+        let scan = try store.save(shots, date: .now)
+        let main = MainModel(store: store)
+
+        // The scanner stays shut, with or without Plus, and no offer comes up either.
+        main.startScan(isPlus: true, cadence: .monthly)
+        main.startScan(isPlus: false, cadence: .monthly)
+        XCTAssertFalse(main.isScanning)
+        XCTAssertFalse(main.showsPaywall)
+
+        // On the due day it opens.
+        let due = ScanSchedule(cadence: .monthly, lastScan: scan.date).due
+        main.startScan(isPlus: true, cadence: .monthly, now: due)
+        XCTAssertTrue(main.isScanning)
     }
 
     func testScansAreNamedByTheirPlaceAndCanBeRemoved() throws {
@@ -106,7 +138,7 @@ final class MainTests: XCTestCase {
         XCTAssertEqual(main.latest?.id, second.id)
 
         // With a scan on the phone, someone who hasn't subscribed gets the offer.
-        main.startScan(isPlus: false)
+        main.startScan(isPlus: false, cadence: .monthly)
         XCTAssertFalse(main.isScanning)
         XCTAssertTrue(main.showsPaywall)
 
@@ -189,6 +221,57 @@ final class MainTests: XCTestCase {
 
         RoutineStore.clearSaved(in: defaults)
         XCTAssertEqual(RoutineStore(defaults: defaults).log, RoutineLog())
+    }
+
+    // MARK: - The heatmap
+
+    func testTheLogKnowsItsFirstDay() {
+        var log = RoutineLog()
+        XCTAssertNil(log.firstDay(calendar: calendar))
+
+        log.toggle(.minoxidil, on: day(2026, 12, 3, hour: 0), calendar: calendar)
+        log.toggle(.supplements, on: day(2026, 11, 30, hour: 21), calendar: calendar)
+        log.toggle(.minoxidil, on: day(2027, 1, 2, hour: 0), calendar: calendar)
+        XCTAssertEqual(log.firstDay(calendar: calendar), day(2026, 11, 30, hour: 0))
+    }
+
+    func testTheHeatmapStartsWithTheWeekTheRecordBeganIn() {
+        var sundays: Calendar = calendar
+        sundays.firstWeekday = 1
+        // A Monday, three weeks and a day before a Tuesday.
+        let window = HeatmapWindow(start: day(2026, 11, 30, hour: 9), today: day(2026, 12, 22, hour: 15), calendar: sundays)
+
+        XCTAssertEqual(window.firstDay, day(2026, 11, 29, hour: 0))
+        XCTAssertEqual(window.date(column: 0, row: 1), day(2026, 11, 30, hour: 0))
+        XCTAssertEqual(window.date(column: 3, row: 2), day(2026, 12, 22, hour: 0))
+        XCTAssertNil(window.date(column: 26, row: 0))
+        XCTAssertNil(window.date(column: 0, row: 7))
+
+        XCTAssertEqual(window.place(of: day(2026, 11, 29, hour: 0)), .before)
+        XCTAssertEqual(window.place(of: day(2026, 11, 30, hour: 0)), .tracked)
+        XCTAssertEqual(window.place(of: day(2026, 12, 22, hour: 23)), .tracked)
+        XCTAssertEqual(window.place(of: day(2026, 12, 23, hour: 0)), .future)
+
+        // December begins in the first week shown, so no name is put before it.
+        XCTAssertEqual(window.monthLabels().prefix(2).map(\.column), [0, 4])
+        XCTAssertEqual(window.monthLabels().first?.month, day(2026, 12, 1, hour: 0))
+    }
+
+    func testALongRecordShowsItsNewestWeeks() {
+        var sundays: Calendar = calendar
+        sundays.firstWeekday = 1
+        let window = HeatmapWindow(start: day(2026, 1, 1, hour: 0), today: day(2026, 12, 22, hour: 0), weeks: 26, calendar: sundays)
+
+        XCTAssertEqual(window.firstDay, day(2026, 6, 28, hour: 0))
+        XCTAssertEqual(window.date(column: 25, row: 2), day(2026, 12, 22, hour: 0))
+        // The first week gets the name of the month it is in when none begins near it.
+        XCTAssertEqual(window.monthLabels().first?.column, 0)
+        XCTAssertEqual(window.monthLabels().count, 6)
+
+        // A start that is still to come counts from today.
+        let early = HeatmapWindow(start: day(2027, 3, 1, hour: 0), today: day(2026, 12, 22, hour: 0), calendar: sundays)
+        XCTAssertEqual(early.start, day(2026, 12, 22, hour: 0))
+        XCTAssertEqual(early.firstDay, day(2026, 12, 20, hour: 0))
     }
 
     // MARK: - The reminder

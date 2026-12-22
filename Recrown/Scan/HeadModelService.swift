@@ -82,8 +82,8 @@ nonisolated enum ModelServiceError: LocalizedError, Equatable {
 /// together, and names a job that has reached the conversion with `conversionPrefix`.
 ///
 /// The key travels inside the app, where anyone with the app can read it and spend the
-/// account's balance. That is acceptable for testing on your own phone and nowhere else:
-/// before release these calls have to go through a server that keeps the key.
+/// account's balance. That is acceptable for testing on your own phone and nowhere else, so
+/// only debug builds use it: a release build sends the same requests to `ScanRelay`.
 nonisolated struct TripoClient: HeadModelService {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
@@ -358,6 +358,7 @@ nonisolated struct TripoClient: HeadModelService {
 nonisolated enum HeadModelConfiguration {
     /// The Info.plist entry the key is read from. It is filled in at build time from
     /// `TRIPO_API_KEY`, which `Config/Secrets.xcconfig` sets on the machine that builds.
+    /// Empty in a release build.
     static let keyName = "TripoAPIKey"
 
     #if DEBUG
@@ -381,9 +382,14 @@ nonisolated enum HeadModelConfiguration {
             return SampleModelService(behavior: behavior)
         }
         #endif
+        #if DEBUG
         let key = (Bundle.main.object(forInfoDictionaryKey: keyName) as? String ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return key.isEmpty ? nil : TripoClient(apiKey: key)
+        if !key.isEmpty {
+            return TripoClient(apiKey: key)
+        }
+        #endif
+        return ScanRelay.baseURL.map { ScanRelay.modelService(at: $0) }
     }
 }
 

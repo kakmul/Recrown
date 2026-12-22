@@ -27,13 +27,13 @@ struct ScanExplainerStep: View {
         ),
         Stage(
             id: 2,
-            title: "Recrown builds your 3D scalp map",
-            detail: "Every zone is measured the same way, every time."
+            title: "Recrown builds your 3D model",
+            detail: "It’s built from portraits AI draws from your photos, so details can differ."
         ),
         Stage(
             id: 3,
             title: "Compare scans over time",
-            detail: "See where density is holding, improving or slipping."
+            detail: "Drag between your own photos and judge the change for yourself."
         ),
     ] }
 
@@ -49,14 +49,13 @@ struct ScanExplainerStep: View {
                     if showsOwn {
                         ownTag
                     } else {
-                        // The density map is drawn on the sample head only.
-                        DensityLegend()
+                        ExampleHeadTag()
                     }
                 }
 
                 Eyebrow("How it works")
                     .padding(.top, 22)
-                Text("Your scalp, mapped in 3D.")
+                Text("Your head, modeled in 3D.")
                     .font(.serif(.title))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -89,7 +88,7 @@ struct ScanExplainerStep: View {
                 }
                 .padding(.top, 24)
 
-                Text("Recrown tracks changes over time. It doesn’t diagnose or treat any condition.")
+                Text("Recrown keeps a photo record. It doesn’t measure hair density, and it doesn’t diagnose or treat any condition.")
                     .font(.caption)
                     .foregroundStyle(Theme.inkTertiary)
                     .fixedSize(horizontal: false, vertical: true)

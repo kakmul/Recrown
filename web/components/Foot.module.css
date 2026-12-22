@@ -1,0 +1,50 @@
+.foot {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px clamp(24px, 4vw, 64px);
+  padding: 40px max(var(--gutter), calc((100vw - var(--wide)) / 2)) 36px;
+  background: var(--stage);
+  border-top: 1px solid var(--stage-line);
+  color: var(--cream-soft);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 1.25rem/1 var(--display);
+  color: var(--cream);
+}
+
+.brand svg {
+  color: var(--gold);
+}
+
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.foot nav a {
+  padding: 10px 0;
+  color: var(--cream);
+  text-underline-offset: 5px;
+  text-decoration-color: var(--stage-line);
+}
+
+.foot nav a:hover {
+  text-decoration-color: var(--gold);
+}
+
+.legal {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+  .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

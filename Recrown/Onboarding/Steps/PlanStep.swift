@@ -96,7 +96,7 @@ struct PlanStep: View {
                     .font(.serif(.title3))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(profile.tracksWholeScalp ? "Every zone measured evenly" : "Measured closely in every scan")
+                Text(profile.tracksWholeScalp ? "Photographed from five angles" : "The areas to look at first")
                     .font(.footnote)
                     .foregroundStyle(Theme.inkSecondary)
             }

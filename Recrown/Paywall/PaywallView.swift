@@ -5,8 +5,9 @@ import SwiftUI
 enum AppLinks {
     /// Apple's standard license agreement, which applies until Recrown has its own terms.
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    /// Set this once the privacy policy is published; the link stays hidden until then.
-    static let privacy: URL? = nil
+    /// The privacy policy, served by the site in `web/`. Apple requires it to open from inside
+    /// the app; change it here if the site moves to a domain of its own.
+    static let privacy = URL(string: "https://recrown-five.vercel.app/privacy")
 }
 
 /// The Recrown Plus offer: shown once after onboarding, and again from Home.
@@ -296,6 +297,9 @@ struct PaywallView: View {
         }
     }
 
+    /// What Plus opens, and nothing it doesn't: scans follow the schedule, and Recrown
+    /// measures no density, so neither unlimited scans nor trends may be promised here.
+    /// Each detail fits one line, or the third feature slips behind the plans.
     private var features: [Feature] {
         let rhythm: String = switch profile?.cadence ?? .monthly {
         case .biweekly: "every two weeks"
@@ -307,23 +311,23 @@ struct PaywallView: View {
             let names = ScalpZone.allCases.filter { profile.zones.contains($0) }.map { $0.title.lowercased() }
             zones = "your " + ListFormatter.localizedString(byJoining: names)
         } else {
-            zones = "every zone of your scalp"
+            zones = "your whole scalp"
         }
         return [
             Feature(
                 icon: "rotate.3d",
-                title: "Unlimited 3D scans",
-                detail: "Capture your whole scalp \(rhythm), or whenever you like."
+                title: "A new 3D scan \(rhythm)",
+                detail: "Five guided photos, on the day it’s due."
             ),
             Feature(
                 icon: "square.split.2x1",
-                title: "Side-by-side comparisons",
-                detail: "Line up any two scans and see exactly what moved."
+                title: "Any two scans, side by side",
+                detail: "Judge \(zones) for yourself."
             ),
             Feature(
-                icon: "chart.line.uptrend.xyaxis",
-                title: "Zone-by-zone trends",
-                detail: "Density over time for \(zones)."
+                icon: "calendar",
+                title: "Routine log and hair calendar",
+                detail: "Tick off each day and see your streak."
             ),
         ]
     }

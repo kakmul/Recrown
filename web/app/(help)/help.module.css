@@ -1,0 +1,260 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px max(var(--gutter), calc((100vw - var(--wide)) / 2));
+  color: var(--cream);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font: 600 1.3125rem/1 var(--display);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+.brand svg {
+  color: var(--gold);
+}
+
+.header nav {
+  display: flex;
+  gap: clamp(14px, 2vw, 28px);
+}
+
+.header nav a {
+  padding: 11px 0;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--stage-line);
+}
+
+.header nav a:hover {
+  text-decoration-color: var(--gold);
+}
+
+.draft {
+  padding: 14px max(var(--gutter), calc((100vw - var(--wide)) / 2));
+  background: var(--gold);
+  color: var(--stage);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.main {
+  background: var(--ivory);
+}
+
+/* The opening of each page, still on the dark stage. */
+.top {
+  padding: clamp(44px, 7vw, 104px) max(var(--gutter), calc((100vw - var(--wide)) / 2)) clamp(48px, 6vw, 88px);
+  background: var(--stage);
+  color: var(--cream);
+}
+
+.top h1 {
+  font-size: clamp(3rem, 7vw, 6rem);
+  letter-spacing: -0.034em;
+}
+
+.top :global(.lede) {
+  margin-top: 24px;
+  color: #c3cdc6;
+}
+
+.top :global(.note) {
+  margin-top: 20px;
+  color: var(--cream-soft);
+}
+
+.body {
+  padding: clamp(48px, 6vw, 88px) max(var(--gutter), calc((100vw - var(--wide)) / 2)) clamp(72px, 9vw, 132px);
+}
+
+.body a {
+  color: var(--evergreen);
+  font-weight: 600;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.body a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A heading on the left, what it covers on the right. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 18px clamp(28px, 6vw, 96px);
+  padding: clamp(32px, 3.6vw, 52px) 0;
+  border-top: 1px solid #d6cdbb;
+}
+
+.row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.row h2 {
+  font-size: clamp(1.625rem, 2.3vw, 2.125rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.text {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  max-width: 42em;
+}
+
+.text h3 {
+  font: 600 1.1875rem/1.35 var(--text);
+}
+
+.text > section + section {
+  margin-top: 18px;
+}
+
+.text section p,
+.text section ul {
+  margin-top: 8px;
+}
+
+.text ul {
+  display: grid;
+  gap: 10px;
+}
+
+.text li {
+  position: relative;
+  padding-left: 22px;
+}
+
+.text li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold-deep);
+}
+
+/* What goes where, at a glance. */
+.table {
+  width: 100%;
+  margin-bottom: clamp(48px, 6vw, 88px);
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table caption {
+  margin-bottom: 22px;
+  text-align: left;
+  font: 560 clamp(1.625rem, 2.3vw, 2.125rem) / 1.12 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.table th,
+.table td {
+  padding: 18px clamp(16px, 2.6vw, 40px) 18px 0;
+  border-top: 1px solid #d6cdbb;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.table thead th {
+  padding-block: 0 12px;
+  border-top: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.table tbody th {
+  width: 27%;
+  font-weight: 600;
+}
+
+.table tbody td:nth-child(2) {
+  width: 25%;
+}
+
+.mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+  margin-top: 34px;
+}
+
+.mail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--stage);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mail a:hover {
+  background: #fff;
+}
+
+@media (max-width: 800px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Each row of the table becomes a small list with its own labels. */
+  .table,
+  .table caption,
+  .table tbody,
+  .table tr,
+  .table tbody th,
+  .table tbody td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tbody td:nth-child(2) {
+    width: 100%;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    padding: 18px 0;
+    border-top: 1px solid #d6cdbb;
+  }
+
+  .table tbody th,
+  .table tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table tbody td {
+    margin-top: 6px;
+  }
+
+  .table tbody td::before {
+    content: attr(data-label) ": ";
+    color: var(--ink-soft);
+  }
+}

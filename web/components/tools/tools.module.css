@@ -1,0 +1,751 @@
+/* The tools sit on the dark stage: what you enter on the left, the answer on the right. */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: clamp(32px, 5vw, 80px);
+  align-items: start;
+  padding: clamp(22px, 3.2vw, 52px);
+  border-radius: 34px;
+  background: rgb(11 29 24 / 0.62);
+  box-shadow: inset 0 0 0 1px rgb(244 239 228 / 0.1);
+  color: var(--cream);
+  color-scheme: dark;
+}
+
+.controls {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+
+.controls > * {
+  max-width: 100%;
+}
+
+.controls :global(.note) {
+  color: var(--cream-soft);
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.field label,
+.choice legend,
+.shot legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 18px;
+  border: 1px solid #3a5c50;
+  border-radius: 16px;
+  background: #10261f;
+  color: var(--cream);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.field input::placeholder {
+  color: var(--cream-soft);
+}
+
+.unit {
+  position: relative;
+}
+
+.unit input {
+  padding-right: 52px;
+}
+
+.unit i {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+  color: var(--cream-soft);
+  font-style: normal;
+  pointer-events: none;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+
+.choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.choice label {
+  position: relative;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: block;
+  padding: 11px 19px;
+  border-radius: 999px;
+  background: rgb(244 239 228 / 0.1);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.choice label:hover span {
+  background: rgb(244 239 228 / 0.18);
+}
+
+.choice input:checked + span {
+  background: var(--cream);
+  color: var(--stage);
+}
+
+.choice input:focus-visible + span {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--stage);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.button:hover {
+  background: #f6cd7a;
+}
+
+.button:disabled {
+  background: rgb(244 239 228 / 0.12);
+  color: var(--cream-soft);
+  cursor: not-allowed;
+}
+
+.button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
+.button:focus-within {
+  outline: 2px solid var(--cream);
+  outline-offset: 3px;
+}
+
+.quiet {
+  background: rgb(244 239 228 / 0.12);
+  color: var(--cream);
+}
+
+.quiet:hover {
+  background: rgb(244 239 228 / 0.2);
+}
+
+.problem {
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #4a2018;
+  color: #ffd9cc;
+}
+
+.headline {
+  font: 560 clamp(1.75rem, 3.2vw, 2.75rem) / 1.08 var(--display);
+  letter-spacing: -0.026em;
+}
+
+.empty {
+  max-width: 22em;
+  color: var(--cream-soft);
+  font-size: 1.1875rem;
+}
+
+.result {
+  min-height: 220px;
+}
+
+/* Hair calendar */
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.days li {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgb(244 239 228 / 0.07);
+}
+
+.days li[data-first] {
+  background: var(--gold);
+  color: var(--stage);
+}
+
+.days span {
+  color: var(--cream-soft);
+  font-size: 0.9375rem;
+}
+
+.days li[data-first] span {
+  color: inherit;
+}
+
+/* Timelines */
+.timeline {
+  margin-top: 30px;
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 28px 36px;
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 15px;
+  height: 15px;
+  border: 2px solid #5d8274;
+  border-radius: 50%;
+}
+
+.timeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: 7px;
+  width: 1px;
+  background: #35574b;
+}
+
+.timeline li[data-state="past"]::before {
+  background: #5d8274;
+}
+
+.timeline li[data-state="now"]::before {
+  border-color: var(--gold);
+  background: var(--gold);
+  box-shadow: 0 0 0 6px rgb(237 190 98 / 0.22);
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.when b {
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--stage);
+  font-size: 0.8125rem;
+}
+
+.timeline strong {
+  display: block;
+  margin-top: 4px;
+  font: 560 1.4375rem/1.3 var(--display);
+  letter-spacing: -0.015em;
+}
+
+.timeline p {
+  margin-top: 4px;
+  color: #c3cdc6;
+}
+
+/* Growth */
+.speeds {
+  margin-top: 22px;
+}
+
+.speeds li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 20px;
+  padding: 20px 0;
+  border-top: 1px solid rgb(244 239 228 / 0.16);
+}
+
+.speeds span {
+  color: var(--cream-soft);
+}
+
+.speeds strong {
+  grid-row: span 2;
+  font: 560 clamp(1.5rem, 2.6vw, 2.25rem) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+  text-align: right;
+}
+
+.speeds em {
+  color: var(--gold);
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* Photo check */
+.checked {
+  max-height: 360px;
+  width: auto;
+  border-radius: 22px;
+}
+
+.checks {
+  display: grid;
+  gap: 24px;
+  margin: 28px 0 26px;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+}
+
+.checks svg {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 50%;
+  background: #5a3a12;
+  color: var(--gold);
+}
+
+.checks li[data-ok] svg {
+  background: #1d4d3e;
+  color: var(--mint);
+}
+
+.checks strong {
+  font-size: 1.1875rem;
+}
+
+.checks p {
+  margin-top: 2px;
+  color: #c3cdc6;
+}
+
+.result :global(.note) {
+  color: var(--cream-soft);
+}
+
+/* Before and after */
+.compare {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+.stand > :global(.note) {
+  margin-top: 12px;
+  color: var(--cream-soft);
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #10261f;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.frame > div {
+  position: absolute;
+  inset: 0;
+}
+
+.frame canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.frame span {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgb(11 29 24 / 0.78);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.frame [data-side="before"] span {
+  right: auto;
+  left: 16px;
+}
+
+.frame[data-view="slide"] [data-side="before"] {
+  clip-path: inset(0 calc(100% - var(--at)) 0 0);
+}
+
+.frame[data-view="over"] [data-side="before"] canvas {
+  opacity: 0.5;
+}
+
+.frame[data-view="beside"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  aspect-ratio: auto;
+}
+
+.frame[data-view="beside"] > div {
+  position: relative;
+  inset: auto;
+  aspect-ratio: 3 / 4;
+}
+
+.frame[data-view="beside"] [data-side="before"] {
+  order: -1;
+}
+
+.frame > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.frame > i {
+  position: absolute;
+  inset: 0 auto 0 var(--at);
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  pointer-events: none;
+}
+
+.frame > i svg {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  padding: 15px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--evergreen);
+}
+
+.frame > input:focus-visible ~ i svg {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+.shot {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shot legend {
+  margin-bottom: 10px;
+}
+
+.shot .button {
+  min-height: 48px;
+  padding: 0 18px;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.shot .field input {
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 1rem;
+}
+
+.sliders {
+  display: grid;
+  gap: 12px;
+}
+
+.sliders span {
+  display: block;
+  color: var(--cream-soft);
+  font-size: 0.875rem;
+}
+
+.sliders input {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+/* Routine planner: the chart is a sheet of paper on the stage. */
+.planner {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+}
+
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  width: 100%;
+}
+
+.sheet {
+  padding: clamp(18px, 2.4vw, 36px);
+  border-radius: 22px;
+  background: #fffdf8;
+  color: var(--ink);
+  color-scheme: light;
+  overflow-x: auto;
+}
+
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sheet caption {
+  margin-bottom: 16px;
+  text-align: left;
+  font: 560 clamp(1.5rem, 2.4vw, 2.125rem) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.sheet thead th {
+  padding: 6px 2px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.sheet tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.sheet tbody th {
+  padding: 10px 12px 10px 0;
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sheet tbody th button {
+  display: block;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sheet td {
+  width: 44px;
+  padding: 4px 2px;
+  text-align: center;
+}
+
+.sheet td button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.sheet td button::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border: 1.5px dashed #cfc4ae;
+  border-radius: 7px;
+}
+
+.sheet td button[aria-pressed="true"]::before {
+  border: 2px solid var(--evergreen);
+  background: #dfeae4;
+}
+
+.sheet :focus-visible {
+  outline-color: var(--gold-deep);
+}
+
+.sheet :global(.note) {
+  margin-top: 18px;
+  color: var(--ink-soft);
+}
+
+.sheet .empty {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 900px) {
+  .panel,
+  .compare,
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    margin-inline: calc(var(--gutter) * -0.5);
+    border-radius: 26px;
+  }
+
+  .sheet {
+    margin-inline: -8px;
+  }
+
+  .sheet td {
+    width: 30px;
+    padding: 4px 0;
+  }
+
+  .sheet thead th {
+    font-size: 0.75rem;
+  }
+
+  .sheet td button::before {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Each line of the chart becomes a name with its seven boxes under it. */
+@media screen and (max-width: 560px) {
+  .sheet table,
+  .sheet caption,
+  .sheet thead,
+  .sheet tbody {
+    display: block;
+  }
+
+  .sheet tr {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .sheet thead th:first-child {
+    display: none;
+  }
+
+  .sheet tbody th {
+    grid-column: 1 / -1;
+    padding: 14px 0 2px;
+  }
+
+  .sheet td {
+    width: auto;
+    padding-bottom: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .shots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Only the chart goes on paper, with empty boxes to tick. */
+@media print {
+  .panel {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .controls,
+  .sheet :global(.note),
+  .sheet tbody th button {
+    display: none;
+  }
+
+  .sheet {
+    margin: 0;
+    padding: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .sheet td button::before {
+    visibility: hidden;
+  }
+
+  .sheet td button[aria-pressed="true"]::before {
+    visibility: visible;
+    border-color: #000;
+    background: none;
+  }
+}

@@ -18,7 +18,7 @@ struct HeadComparisonView: View {
             scan(.regrown, title: "Month 6", color: Theme.brand)
         }
         .overlay(alignment: .top) {
-            Text("Illustration only. Results vary.")
+            Text("Illustration only, not a real result.")
                 .font(.system(.caption2))
                 .foregroundStyle(Theme.inkSecondary.opacity(0.85))
                 .allowsHitTesting(false)

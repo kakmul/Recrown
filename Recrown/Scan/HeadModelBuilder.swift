@@ -89,7 +89,10 @@ final class HeadModelBuilder {
         if isSample { return nil }
         switch (portraits != nil, service) {
         case (true, .some):
-            return "Your five photos are sent to OpenAI, which draws four portraits of your head from them: front, both sides and back. Those portraits are sent to Tripo to build your 3D model."
+            let route = "Your five photos are sent to OpenAI, which draws four portraits of your head from them: front, both sides and back. Those portraits are sent to Tripo to build your 3D model."
+            return portraits is RelayPortraitClient
+                ? route + " Both go through Recrown’s server, which keeps no copy."
+                : route
         case (true, .none):
             return "Four of the photos are sent to OpenAI, which draws one portrait of your head from them."
         case (false, .some):
