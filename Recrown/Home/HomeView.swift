@@ -139,6 +139,7 @@ struct HomeView: View {
     @ViewBuilder
     private var hero: some View {
         if let latest = main.latest {
+            let isDrawn = PortraitStudio.shared.picture(latest.cover, of: latest) != nil
             // Small on purpose: the dashboard is for where things stand, and the scan's
             // own page has the photos at full size.
             VStack(alignment: .leading, spacing: 14) {
@@ -146,7 +147,7 @@ struct HomeView: View {
                     Button {
                         opened = latest
                     } label: {
-                        ScanPhotoView(scan: latest, angle: latest.cover, store: main.store, maxPixel: 560, cornerRadius: 18)
+                        ScanPictureView(scan: latest, angle: latest.cover, store: main.store, maxPixel: 560, cornerRadius: 18)
                             .frame(width: 117, height: 156)
                     }
                     .buttonStyle(PressScaleStyle())
@@ -171,7 +172,7 @@ struct HomeView: View {
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
                                     .padding(.top, 6)
-                                Text("\(main.title(of: latest)) · \(latest.photos.count) photos")
+                                Text("\(main.title(of: latest)) · \(isDrawn ? "drawn by AI" : "\(latest.photos.count) photos")")
                                     .font(.footnote)
                                     .foregroundStyle(Theme.inkSecondary)
                                     .padding(.top, 2)
@@ -186,7 +187,7 @@ struct HomeView: View {
 
                         Spacer(minLength: 10)
 
-                        ScanStrip(scan: latest, store: main.store, spacing: 5, cornerRadius: 7)
+                        PortraitStrip(scan: latest, store: main.store, spacing: 5, cornerRadius: 7)
                     }
                     .frame(height: 156)
                 }

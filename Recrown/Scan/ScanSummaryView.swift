@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// What a finished scan holds, shown once it has been saved. Everything on it is something
-/// the scan really contains: its photos as they were taken, when that was, what the photo
-/// check found and when the next scan is due. It makes no claim about the hair itself. The
-/// AI portrait, for someone who asked for one, says that it is drawn.
+/// the scan really contains: its views, when they were taken, what the photo check found and
+/// when the next scan is due. It makes no claim about the hair itself. The views of a first
+/// scan are shown the way they are drawn from the photos, and the page says so.
 struct ScanSummaryView: View {
     let scan: Scan
     var profile: UserProfile?
@@ -14,17 +14,9 @@ struct ScanSummaryView: View {
     var onRestartOnboarding: (() -> Void)? = nil
     var onContinue: () -> Void
 
-    @State private var images: [ScanAngle: UIImage] = [:]
     /// The view that is shown large.
     @State private var angle: ScanAngle
-    /// Whether the portrait is the large picture, where there is one. A photo that is tapped
-    /// takes its place.
-    @State private var prefersPortrait = true
     @State private var appeared = false
-
-    private var studio: PortraitStudio { .shared }
-    private var portrait: PortraitCutout? { studio.pictures(of: scan).clear }
-    private var showsPortrait: Bool { prefersPortrait && portrait != nil }
 
     init(
         scan: Scan,
@@ -49,7 +41,7 @@ struct ScanSummaryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     heading
-                    stage
+                    PortraitStage(scan: scan, angle: angle, store: store, bleed: 40)
                         .frame(height: 340)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 24)
@@ -91,22 +83,9 @@ struct ScanSummaryView: View {
         .environment(\.colorScheme, .dark)
         .darkWindow()
         .sensoryFeedback(.success, trigger: appeared) { _, isShown in isShown }
-        .task {
-            images = await Self.loadImages(of: scan, from: store)
-            appeared = true
-        }
+        .onAppear { appeared = true }
         .sensoryFeedback(.selection, trigger: angle)
         .bringsPortraits(of: scan, in: store)
-    }
-
-    private static func loadImages(of scan: Scan, from store: ScanStore) async -> [ScanAngle: UIImage] {
-        await Task.detached(priority: .userInitiated) {
-            var images: [ScanAngle: UIImage] = [:]
-            for photo in scan.photos {
-                images[photo.angle] = store.image(photo.angle, in: scan, maxPixel: 700)
-            }
-            return images
-        }.value
     }
 
     // MARK: - Pieces
@@ -130,39 +109,16 @@ struct ScanSummaryView: View {
         .reveal(appeared, delay: 0)
     }
 
-    private var stage: some View {
-        ZStack {
-            if showsPortrait, let portrait {
-                PortraitPicture(cutout: portrait, bleed: 40)
-                    .transition(.opacity)
-            } else {
-                ScanStagePhoto(scan: scan, angle: angle, store: store)
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.35), value: showsPortrait)
-    }
-
-    /// The photos in a row that scrolls sideways, running out to the screen's edges, with the
-    /// portrait before them where there is one. The one that is tapped is shown large above.
+    /// The views in a row that scrolls sideways, running out to the screen's edges. The one
+    /// that is tapped is shown large above.
     private var photoRow: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 10) {
-                if let portrait {
-                    Button {
-                        prefersPortrait = true
-                    } label: {
-                        PortraitTile(portrait: portrait, isSelected: showsPortrait)
-                    }
-                    .buttonStyle(PressScaleStyle())
-                    .frame(width: 116)
-                }
                 ForEach(Array(scan.photos.enumerated()), id: \.element.angle) { index, photo in
                     Button {
                         angle = photo.angle
-                        prefersPortrait = false
                     } label: {
-                        PhotoTile(photo: photo, image: images[photo.angle], isSelected: !showsPortrait && photo.angle == angle)
+                        ViewTile(scan: scan, photo: photo, store: store, isSelected: photo.angle == angle)
                     }
                     .buttonStyle(PressScaleStyle())
                     .frame(width: 116)
@@ -248,61 +204,18 @@ struct ScanSummaryView: View {
     }
 }
 
-/// The AI portrait in the row of photos, named so it isn't taken for one of them.
-private struct PortraitTile: View {
-    let portrait: PortraitCutout
-    let isSelected: Bool
-
-    private let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-
-    var body: some View {
-        Theme.surface
-            .aspectRatio(0.75, contentMode: .fit)
-            .overlay(alignment: .top) {
-                Image(uiImage: portrait.image)
-                    .resizable()
-                    .scaledToFill()
-            }
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 64)
-            }
-            .overlay(alignment: .bottomLeading) {
-                Text("AI portrait")
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(12)
-            }
-            .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(isSelected ? Theme.gold : Theme.stroke, lineWidth: isSelected ? 2 : 1)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("AI portrait, drawn from your photos")
-            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-/// One view of the scan: its photo, its name and what the photo check made of it.
-private struct PhotoTile: View {
+/// One view of the scan: its picture, its name and what the photo check made of its photo.
+private struct ViewTile: View {
+    let scan: Scan
     let photo: ScanPhoto
-    let image: UIImage?
+    let store: ScanStore
     let isSelected: Bool
 
     private let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
     var body: some View {
         let issue = photo.quality?.issue
-        Theme.surface
-            .aspectRatio(0.75, contentMode: .fit)
-            .overlay {
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .transition(.opacity)
-                }
-            }
+        ScanPictureView(scan: scan, angle: photo.angle, store: store, maxPixel: 700, cornerRadius: 18)
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 64)
@@ -332,12 +245,11 @@ private struct PhotoTile: View {
             .overlay {
                 shape.strokeBorder(isSelected ? Theme.gold : Theme.stroke, lineWidth: isSelected ? 2 : 1)
             }
-            .animation(.smooth(duration: 0.3), value: image != nil)
             .animation(.snappy(duration: 0.2), value: isSelected)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(photo.angle.title) view")
             .accessibilityValue(issue.map { "\($0.title). \($0.advice)" } ?? "Light and focus look fine")
-            .accessibilityHint("Shows this photo large")
+            .accessibilityHint("Shows this view large")
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }

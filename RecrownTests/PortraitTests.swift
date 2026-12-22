@@ -318,6 +318,50 @@ final class PortraitTests: XCTestCase {
         XCTAssertEqual(picture.midX, 195, accuracy: 8)
     }
 
+    func testEveryTileIsFilledAndShowsTheWholeHead() throws {
+        let cutout = try XCTUnwrap(PortraitCutout(StandIn.cutout))
+        let size = CGSize(width: 90, height: 120)
+        for angle in [ScanAngle.front, .left, .right, .back] {
+            let place = ScanPictureView.place(of: cutout, angle: angle, in: size)
+            XCTAssertLessThanOrEqual(place.minX, 0.01, "\(angle)")
+            XCTAssertGreaterThanOrEqual(place.maxX, size.width - 0.01, "\(angle)")
+            XCTAssertGreaterThanOrEqual(place.maxY, size.height - 0.01, "\(angle)")
+            let hair = place.minY + cutout.frame.top * place.height
+            XCTAssertTrue((0...size.height * 0.2).contains(hair), "\(angle): \(hair)")
+            XCTAssertLessThan(hair + cutout.frame.height * place.height, size.height * 0.9, "\(angle)")
+        }
+
+        // From above, all that was drawn is in the tile, in the middle.
+        let top = ScanPictureView.place(of: cutout, angle: .top, in: size)
+        let drawn = CGRect(
+            x: top.minX + cutout.bounds.minX * top.width,
+            y: top.minY + cutout.bounds.minY * top.height,
+            width: cutout.bounds.width * top.width,
+            height: cutout.bounds.height * top.height
+        )
+        XCTAssertTrue(CGRect(origin: .zero, size: size).contains(drawn), "\(drawn)")
+        XCTAssertEqual(drawn.midX, 45, accuracy: 0.5)
+        XCTAssertEqual(drawn.midY, 60, accuracy: 0.5)
+    }
+
+    func testThePagesWaitForAPictureThatIsThereAndNotForOneThatIsNot() async throws {
+        let scan = try Self.save(in: store)
+        let first = PortraitStudio(service: StandIn(failing: .clearTop), defaults: defaults)
+        XCTAssertFalse(first.isFetching(.front, of: scan, in: store), "Nothing was drawn yet, so the photo is shown.")
+        first.agree()
+        await first.prepare(scan, in: store)?.value
+
+        let second = PortraitStudio(service: StandIn(failing: .clearTop), defaults: defaults)
+        XCTAssertTrue(second.isFetching(.front, of: scan, in: store))
+        XCTAssertTrue(second.isFetching(.back, of: scan, in: store))
+        XCTAssertFalse(second.isFetching(.top, of: scan, in: store))
+        await second.prepare(scan, in: store)?.value
+        for angle in ScanAngle.allCases {
+            XCTAssertFalse(second.isFetching(angle, of: scan, in: store), "\(angle)")
+            XCTAssertEqual(second.picture(angle, of: scan) == nil, angle == .top, "\(angle)")
+        }
+    }
+
     func testAPhotoIsNotACutout() {
         XCTAssertNil(PortraitCutout(ScanSamples.jpeg(for: .front)))
         XCTAssertNil(PortraitCutout(Data("not a picture".utf8)))

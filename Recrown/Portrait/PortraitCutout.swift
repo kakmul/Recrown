@@ -7,6 +7,10 @@ nonisolated struct PortraitCutout: Equatable, @unchecked Sendable {
     let image: UIImage
     /// Where the head is, in shares of the picture's width and height.
     private(set) var frame: Frame
+    /// What of the picture has the person on it, in shares of its width and height.
+    let bounds: CGRect
+    /// The empty share of the width beside the head, on the side that has less of it.
+    let margin: Double
     private let outline: [Row]
 
     nonisolated struct Frame: Equatable, Sendable {
@@ -37,6 +41,8 @@ nonisolated struct PortraitCutout: Equatable, @unchecked Sendable {
         self.image = UIImage(cgImage: image)
         self.frame = frame
         outline = Self.smoothed(rows, from: frame.top)
+        bounds = Self.bounds(of: rows)
+        margin = Self.margin(of: rows, beside: frame)
     }
 
     static func == (one: PortraitCutout, other: PortraitCutout) -> Bool {
@@ -129,6 +135,25 @@ nonisolated struct PortraitCutout: Equatable, @unchecked Sendable {
             // The head was asked to be about half as tall as the picture.
             height: min(max(height, 0.3), 0.64)
         )
+    }
+
+    private static func bounds(of rows: [Row?]) -> CGRect {
+        // Single strands that stand out don't count.
+        let solid = rows.enumerated().compactMap { index, row in
+            row.flatMap { $0.right - $0.left > 0.05 ? (index, $0) : nil }
+        }
+        guard let first = solid.first, let last = solid.last else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+        let left = solid.map(\.1.left).min() ?? 0
+        let right = solid.map(\.1.right).max() ?? 1
+        let count = Double(rows.count)
+        return CGRect(x: left, y: Double(first.0) / count, width: right - left, height: Double(last.0 + 1 - first.0) / count)
+    }
+
+    private static func margin(of rows: [Row?], beside frame: Frame) -> Double {
+        let count = Double(rows.count)
+        // Down to the mouth: the shoulders below may run off the picture.
+        let head = rows[Int(frame.top * count)..<min(Int((frame.top + frame.height * 0.8) * count), rows.count)].compactMap { $0 }
+        return max(min(head.map(\.left).min() ?? 0, 1 - (head.map(\.right).max() ?? 1)), 0)
     }
 
     /// The outline without the flutter of single strands, and closed above the hair.

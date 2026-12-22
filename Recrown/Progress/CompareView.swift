@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Two scans, one view of the head, one photo laid over the other with a divider to drag
-/// between them. The photos are shown as they were taken; nothing is measured.
+/// between them. The photos are shown as they were taken, never the drawn pictures: next to a
+/// photo, a drawing would show a difference that isn't there. Nothing is measured.
 struct CompareView: View {
     let scans: [Scan]
     var store = ScanStore.shared

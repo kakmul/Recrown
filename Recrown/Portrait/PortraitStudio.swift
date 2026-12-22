@@ -24,8 +24,8 @@ final class PortraitStudio {
     struct Pictures: Equatable {
         var clear: PortraitCutout?
         var fuller: PortraitCutout?
-        /// The other views, sized for the row of small pictures.
-        var views: [ScanAngle: UIImage] = [:]
+        /// The scan's other views.
+        var views: [ScanAngle: PortraitCutout] = [:]
     }
 
     static let shared = make()
@@ -37,6 +37,8 @@ final class PortraitStudio {
     /// The small views that are being drawn right now.
     private var sketching: [UUID: Set<PortraitLook>] = [:]
     private var drawn: [UUID: Pictures] = [:]
+    /// Scans whose pictures have been read from the phone.
+    private var looked: Set<UUID> = []
 
     @ObservationIgnored private let service: (any PortraitService)?
     /// Where the agreement is kept. Nil keeps it for this launch only.
@@ -78,12 +80,24 @@ final class PortraitStudio {
         scan.flatMap { drawn[$0.id] } ?? Pictures()
     }
 
+    /// One view of a scan as it was drawn. The front is the clear portrait.
+    func picture(_ angle: ScanAngle, of scan: Scan) -> PortraitCutout? {
+        let pictures = pictures(of: scan)
+        return angle == .front ? pictures.clear : pictures.views[angle]
+    }
+
+    /// Whether a view that was drawn before is still being read from the phone, so a page
+    /// waits that moment instead of showing the photo first.
+    func isFetching(_ angle: ScanAngle, of scan: Scan, in store: ScanStore) -> Bool {
+        guard isAvailable, !looked.contains(scan.id), picture(angle, of: scan) == nil else { return false }
+        return FileManager.default.fileExists(atPath: file(PortraitLook.view(angle) ?? .clear, of: scan, in: store).path)
+    }
+
     func status(of scan: Scan?) -> Status {
         scan.flatMap { statuses[$0.id] } ?? .idle
     }
 
-    /// Whether one view in the row of small pictures is being drawn, and its photo only stands
-    /// in for it.
+    /// Whether one view is being drawn, and its photo only stands in for it.
     func isDrawing(_ angle: ScanAngle, of scan: Scan) -> Bool {
         guard let look = PortraitLook.view(angle) else {
             return status(of: scan) == .drawing && pictures(of: scan).clear == nil
@@ -117,7 +131,11 @@ final class PortraitStudio {
             async let portraits: Void = drawPortraits(of: scan, in: store)
             async let views: Void = drawViews(of: scan, in: store)
             _ = await (portraits, views)
-            jobs[scan.id] = nil
+            // A scan that was dropped in the meantime is not looked after any more.
+            if !Task.isCancelled {
+                looked.insert(scan.id)
+                jobs[scan.id] = nil
+            }
             UIApplication.shared.endBackgroundTask(stay)
         }
         jobs[scan.id] = task
@@ -130,6 +148,7 @@ final class PortraitStudio {
         statuses[scan.id] = nil
         drawn[scan.id] = nil
         sketching[scan.id] = nil
+        looked.remove(scan.id)
         withoutViews.remove(scan.id)
     }
 
@@ -142,6 +161,7 @@ final class PortraitStudio {
         statuses = [:]
         drawn = [:]
         sketching = [:]
+        looked = []
         withoutViews = []
         hasAgreed = false
         defaults?.removeObject(forKey: Self.agreedKey)
@@ -184,7 +204,7 @@ final class PortraitStudio {
     private func drawView(_ angle: ScanAngle, of scan: Scan, in store: ScanStore) async {
         guard let look = PortraitLook.view(angle) else { return }
         do {
-            let view = try await picture(look, of: scan, in: store, from: Self.photos(for: look, of: scan, in: store), read: Self.small)
+            let view = try await picture(look, of: scan, in: store, from: Self.photos(for: look, of: scan, in: store), read: Self.view)
             drawn[scan.id, default: Pictures()].views[angle] = view
         } catch is CancellationError {
             return
@@ -222,10 +242,10 @@ final class PortraitStudio {
         return try await service.portrait(look, from: pictures)
     }
 
-    /// A drawn view at the size of the row it is shown in.
-    private nonisolated static func small(_ data: Data) -> UIImage? {
+    /// A drawn view, no larger than the stage shows it.
+    private nonisolated static func view(_ data: Data) -> PortraitCutout? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        return ShotProcessor.thumbnail(source, maxPixel: 600).map { UIImage(cgImage: $0) }
+        return ShotProcessor.thumbnail(source, maxPixel: 1280).flatMap { PortraitCutout($0) }
     }
 
     /// One picture: the one on this phone, or else a new one, if the person agreed to that.
@@ -281,6 +301,10 @@ final class PortraitStudio {
                 studio.agree()
             }
             return studio
+        }
+        // The sample scans are nobody's: they are never sent, and no drawing is paid for.
+        if UserDefaults.standard.integer(forKey: "debugScans") > 0 || DebugOptions.screen == "summary" {
+            return PortraitStudio(service: nil)
         }
         #endif
         return PortraitStudio(service: PortraitConfiguration.service(), defaults: .standard)

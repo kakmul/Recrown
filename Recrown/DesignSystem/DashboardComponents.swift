@@ -228,22 +228,6 @@ struct ScanPhotoView: View {
     }
 }
 
-/// The photos of a scan, side by side.
-struct ScanStrip: View {
-    let scan: Scan
-    var store = ScanStore.shared
-    var spacing: CGFloat = 8
-    var cornerRadius: CGFloat = 12
-
-    var body: some View {
-        HStack(spacing: spacing) {
-            ForEach(scan.photos, id: \.angle) { photo in
-                ScanPhotoView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
-            }
-        }
-    }
-}
-
 /// The angles of a scan as a row of chips, one selected.
 struct AnglePicker: View {
     let angles: [ScanAngle]

@@ -20,7 +20,7 @@ struct BuildingStep: View {
 
             // The person's own portrait or photo, once there is a scan.
             if let scan = model.scan {
-                PortraitStage(scan: scan, store: model.scans, bleed: 100)
+                PortraitStage(scan: scan, store: model.scans, bleed: 100, isScanning: true)
                     .frame(maxWidth: .infinity)
                     .frame(maxHeight: 400)
             } else {

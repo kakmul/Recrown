@@ -93,7 +93,7 @@ struct ScanExplainerStep: View {
         if let scan {
             VStack(spacing: 14) {
                 // Tall enough for the head to fill the stage, so the hair can be seen well.
-                PortraitStage(scan: scan, store: store, bleed: 50)
+                PortraitStage(scan: scan, store: store, bleed: 50, isScanning: true)
                     .frame(height: 420)
                 PortraitNote(scan: scan, store: store)
                 PortraitStrip(scan: scan, store: store, spacing: 8, cornerRadius: 10)

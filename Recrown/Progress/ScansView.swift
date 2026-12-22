@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The Progress tab: the person's record, scan by scan. The baseline next to the newest
-/// scan, every scan in order and the scans still to come. It shows the photos as they
-/// were taken and says nothing about the hair itself: Recrown measures no density.
+/// scan, every scan in order and the scans still to come. The first scan is shown the way it
+/// was drawn, but two scans next to each other always as they were photographed. It says
+/// nothing about the hair itself: Recrown measures no density.
 struct ScansView: View {
     let profile: UserProfile
 
@@ -23,6 +24,14 @@ struct ScansView: View {
 
     private var schedule: ScanSchedule? {
         main.latest.map { ScanSchedule(cadence: profile.cadence ?? .monthly, lastScan: $0.date) }
+    }
+
+    /// What the pictures on this page are.
+    private var picturesNote: String {
+        guard let baseline = main.baseline, PortraitStudio.shared.picture(baseline.cover, of: baseline) != nil else {
+            return "Photos are shown as you took them."
+        }
+        return "Pictures of your first scan are drawn by AI from your photos. Two scans are always compared by the photos you took."
     }
 
     var body: some View {
@@ -65,7 +74,7 @@ struct ScansView: View {
                             .reveal(appeared, delay: 0.22)
                     }
 
-                    Text("Photos are shown as you took them. Light, angle and hair length change how a photo looks, so compare scans taken in similar conditions. Recrown doesn’t diagnose or treat any condition.")
+                    Text("\(picturesNote) Light, angle and hair length change how a photo looks, so compare scans taken in similar conditions. Recrown doesn’t diagnose or treat any condition.")
                         .font(.caption)
                         .foregroundStyle(Theme.inkTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -147,8 +156,8 @@ struct ScansView: View {
                 comparison = Comparison(before: baseline, after: latest, angle: angle)
             } label: {
                 HStack(alignment: .top, spacing: 10) {
-                    comparisonPhoto(baseline, caption: "Baseline")
-                    comparisonPhoto(latest, caption: main.title(of: latest))
+                    comparisonPhoto(baseline, caption: "Baseline", showsPhoto: true)
+                    comparisonPhoto(latest, caption: main.title(of: latest), showsPhoto: true)
                 }
             }
             .buttonStyle(PressScaleStyle())
@@ -163,9 +172,10 @@ struct ScansView: View {
         .card(padding: 14)
     }
 
-    private func comparisonPhoto(_ scan: Scan, caption: String) -> some View {
+    /// `showsPhoto` where the picture is compared with another scan's.
+    private func comparisonPhoto(_ scan: Scan, caption: String, showsPhoto: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            ScanPhotoView(scan: scan, angle: angle, store: main.store, maxPixel: 700, cornerRadius: 14)
+            ScanPictureView(scan: scan, angle: angle, store: main.store, maxPixel: 700, cornerRadius: 14, showsPhoto: showsPhoto)
             VStack(alignment: .leading, spacing: 1) {
                 Text(caption)
                     .font(.system(.subheadline, weight: .semibold))
@@ -178,7 +188,7 @@ struct ScansView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// With the baseline alone there is nothing to compare yet: its photo sits next to the
+    /// With the baseline alone there is nothing to compare yet: its picture sits next to the
     /// place the next scan will take.
     private func firstComparison(_ baseline: Scan) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -310,7 +320,7 @@ nonisolated extension ScanSchedule {
     }
 }
 
-/// One scan in the list: its photo from above, when it was taken and what the photo check
+/// One scan in the list: its view from above, when it was taken and what the photo check
 /// found.
 private struct ScanRow: View {
     let scan: Scan
@@ -331,7 +341,7 @@ private struct ScanRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            ScanPhotoView(scan: scan, angle: scan.photos.contains { $0.angle == .top } ? .top : (scan.photos.first?.angle ?? .front), store: store, maxPixel: 240, cornerRadius: 10)
+            ScanPictureView(scan: scan, angle: scan.photos.contains { $0.angle == .top } ? .top : (scan.photos.first?.angle ?? .front), store: store, maxPixel: 240, cornerRadius: 10)
                 .frame(width: 54)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {

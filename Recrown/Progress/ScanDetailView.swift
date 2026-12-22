@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// One scan on the dark stage: one of its photos large up top, all five in a row to pick
-/// from, then what else the scan holds. Nothing is drawn on the photos, since Recrown
-/// measures nothing about the hair.
+/// One scan on the dark stage: one of its views large up top, all five in a row to pick from,
+/// then what else the scan holds. A first scan is shown the way it was drawn, with a button to
+/// the photos as they were taken, since those are the record.
 struct ScanDetailView: View {
     let scan: Scan
     let profile: UserProfile
@@ -14,6 +14,13 @@ struct ScanDetailView: View {
     @State private var appeared = false
     /// The view that is shown large.
     @State private var angle: ScanAngle
+    /// Whether the photos are shown although there are drawn pictures.
+    @State private var showsPhotos = false
+
+    /// Whether any view of this scan was drawn.
+    private var isDrawn: Bool {
+        scan.photos.contains { PortraitStudio.shared.picture($0.angle, of: scan) != nil }
+    }
 
     init(scan: Scan, profile: UserProfile) {
         self.scan = scan
@@ -36,7 +43,7 @@ struct ScanDetailView: View {
             ImmersiveBackdrop()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ScanStagePhoto(scan: scan, angle: angle, store: main.store)
+                    PortraitStage(scan: scan, angle: angle, store: main.store, bleed: 40, showsPhoto: showsPhotos)
                         .frame(height: 380)
                         .frame(maxWidth: .infinity)
                         .reveal(appeared, delay: 0)
@@ -112,6 +119,7 @@ struct ScanDetailView: View {
         .darkWindow()
         .onAppear { appeared = true }
         .sensoryFeedback(.selection, trigger: angle)
+        .sensoryFeedback(.selection, trigger: showsPhotos)
         .fullScreenCover(isPresented: $compares) {
             if let baseline = main.baseline {
                 CompareView(
@@ -189,14 +197,26 @@ struct ScanDetailView: View {
     /// that is tapped is shown large above.
     private var photos: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(scan.photos.count) photos, as you took them")
-                .font(.system(.footnote, weight: .semibold))
-                .foregroundStyle(Theme.inkSecondary)
-                .reveal(appeared, delay: 0.1)
+            HStack(spacing: 12) {
+                Text(isDrawn && !showsPhotos ? "Drawn by AI from your photos" : "\(scan.photos.count) photos, as you took them")
+                    .foregroundStyle(Theme.inkSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if isDrawn {
+                    Button(showsPhotos ? "Show AI pictures" : "Show my photos") {
+                        showsPhotos.toggle()
+                    }
+                    .foregroundStyle(Theme.gold)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+            }
+            .font(.system(.footnote, weight: .semibold))
+            .buttonStyle(.plain)
+            .reveal(appeared, delay: 0.1)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(Array(scan.photos.enumerated()), id: \.element.angle) { index, photo in
-                        PhotoChoice(scan: scan, photo: photo, store: main.store, isSelected: photo.angle == angle) {
+                        PhotoChoice(scan: scan, photo: photo, store: main.store, showsPhoto: showsPhotos, isSelected: photo.angle == angle) {
                             angle = photo.angle
                         }
                         .reveal(appeared, delay: 0.12 + Double(index) * 0.04)
@@ -234,18 +254,19 @@ struct ScanDetailView: View {
     }
 }
 
-/// One photo in the row, with its name and what the photo check made of it.
+/// One view in the row, with its name and what the photo check made of its photo.
 private struct PhotoChoice: View {
     let scan: Scan
     let photo: ScanPhoto
     let store: ScanStore
+    let showsPhoto: Bool
     let isSelected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
-                ScanPhotoView(scan: scan, angle: photo.angle, store: store, maxPixel: 500, cornerRadius: 14)
+                ScanPictureView(scan: scan, angle: photo.angle, store: store, maxPixel: 500, cornerRadius: 14, showsPhoto: showsPhoto)
                     .overlay {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(Theme.gold, lineWidth: 2)
@@ -273,7 +294,7 @@ private struct PhotoChoice: View {
         .animation(.snappy(duration: 0.2), value: isSelected)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityHint("Shows this photo large")
+        .accessibilityHint("Shows this view large")
     }
 }
 

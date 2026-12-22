@@ -136,6 +136,8 @@ struct MainTabView: View {
                 .tag(MainTab.profile)
         }
         .tint(Theme.brand)
+        // The tabs show the first scan the way it was drawn.
+        .bringsPortraits(of: main.baseline, in: main.store)
         .environment(main)
         .environment(routine)
         .fullScreenCover(isPresented: $main.isScanning) {

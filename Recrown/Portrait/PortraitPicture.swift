@@ -23,7 +23,7 @@ struct PortraitPicture: View {
                         Image(uiImage: cutout.image)
                             .resizable()
                             .interpolation(.high)
-                            .mask { Self.edges }
+                            .mask { Self.edges(fading: min(max(cutout.margin, 0.02), 0.09)) }
                             .frame(width: picture.width, height: picture.height)
                             .offset(x: picture.minX, y: picture.minY)
                         TimelineView(.animation(paused: reduceMotion)) { context in
@@ -73,8 +73,9 @@ struct PortraitPicture: View {
     }
 
     /// The shoulders run off the picture at the bottom and sometimes at the sides; they
-    /// dissolve there instead of being cut.
-    private static var edges: some View {
+    /// dissolve there instead of being cut. `side` is the share of the width that takes, which
+    /// must not reach the head.
+    private static func edges(fading side: Double) -> some View {
         LinearGradient(
             stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 0.98)],
             startPoint: .top,
@@ -84,8 +85,8 @@ struct PortraitPicture: View {
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0),
-                    .init(color: .black, location: 0.09),
-                    .init(color: .black, location: 0.91),
+                    .init(color: .black, location: side),
+                    .init(color: .black, location: 1 - side),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .leading,
@@ -95,72 +96,125 @@ struct PortraitPicture: View {
     }
 }
 
-/// The person on the dark stage: their portrait once it is there, and the photo it is drawn
-/// from until then.
-struct PortraitStage: View {
-    let scan: Scan
-    var store = ScanStore.shared
+/// The head from straight above, on its own in the middle of the stage. It has no shoulders to
+/// dissolve, and a scan line around the brow makes no sense from up here.
+private struct TopPicture: View {
+    let cutout: PortraitCutout
     var bleed: CGFloat = 0
-    var studio = PortraitStudio.shared
 
     var body: some View {
-        let portrait = studio.pictures(of: scan).clear
-        ZStack {
-            if let portrait {
-                PortraitPicture(cutout: portrait, bleed: bleed)
-                    .transition(.opacity)
-            } else {
-                ScanStagePhoto(scan: scan, angle: scan.cover, store: store, isScanning: true)
-                    .transition(.opacity)
-            }
+        GeometryReader { geo in
+            let size = CGSize(width: geo.size.width, height: geo.size.height - bleed)
+            let place = Self.place(of: cutout, within: CGSize(width: 0.9, height: 0.86), in: size)
+            Image(uiImage: cutout.image)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: place.width, height: place.height)
+                .offset(x: place.minX, y: place.minY)
         }
-        .animation(.easeInOut(duration: 0.6), value: portrait)
+        .allowsHitTesting(false)
+    }
+
+    /// Where the whole picture goes for the head to fill `share` of the frame, in its middle.
+    static func place(of cutout: PortraitCutout, within share: CGSize, in size: CGSize) -> CGRect {
+        let box = cutout.bounds
+        let height = max(min(size.width * share.width / (box.width * cutout.aspect), size.height * share.height / box.height), 1)
+        let width = height * cutout.aspect
+        return CGRect(x: size.width / 2 - box.midX * width, y: size.height / 2 - box.midY * height, width: width, height: height)
     }
 }
 
-/// The five views of a scan in a row, each as it was drawn once that is there and as the photo
-/// it is drawn from until then.
-struct PortraitStrip: View {
+/// One view of a scan, large on the dark stage: as it was drawn once that is there, and the
+/// photo it is drawn from until then. A scan that nothing was drawn of shows its photos.
+struct PortraitStage: View {
     let scan: Scan
+    /// Nil for the view that stands for the whole scan.
+    var angle: ScanAngle?
     var store = ScanStore.shared
-    var spacing: CGFloat = 8
-    var cornerRadius: CGFloat = 12
+    var bleed: CGFloat = 0
+    /// Shows the photo as it was taken, drawn or not.
+    var showsPhoto = false
+    /// Lets a line of light travel over the photo while it stands in for the portrait.
+    var isScanning = false
     var studio = PortraitStudio.shared
 
     var body: some View {
-        let pictures = studio.pictures(of: scan)
-        HStack(spacing: spacing) {
-            ForEach(scan.photos, id: \.angle) { photo in
-                ZStack {
-                    if photo.angle == .front, let clear = pictures.clear {
-                        tile(photo.angle) { Self.head(of: clear) }
-                    } else if let view = pictures.views[photo.angle] {
-                        tile(photo.angle) {
-                            Color.clear.overlay(alignment: photo.angle == .top ? .center : .top) {
-                                Image(uiImage: view)
-                                    .resizable()
-                                    .scaledToFill()
-                            }
-                        }
+        let angle = angle ?? scan.cover
+        let picture = showsPhoto ? nil : studio.picture(angle, of: scan)
+        ZStack {
+            if let picture {
+                Group {
+                    if angle == .top {
+                        TopPicture(cutout: picture, bleed: bleed)
                     } else {
-                        ScanPhotoView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
-                            .overlay {
-                                if studio.isDrawing(photo.angle, of: scan) {
-                                    // Says that the photo isn't what will stay here.
-                                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                                        .fill(.black.opacity(0.5))
-                                        .overlay { ProgressView().controlSize(.small).tint(.white) }
-                                }
-                            }
-                            .transition(.opacity)
+                        PortraitPicture(cutout: picture, bleed: bleed)
                     }
                 }
+                .id(angle)
+                .transition(.opacity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(PortraitWords.label(angle))
+                .accessibilityAddTraits(.isImage)
+            } else if !showsPhoto, studio.isFetching(angle, of: scan, in: store) {
+                Color.clear
+            } else {
+                ScanStagePhoto(scan: scan, angle: angle, store: store, isScanning: isScanning)
+                    .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.5), value: pictures)
+        .animation(.easeInOut(duration: 0.5), value: picture)
+    }
+}
+
+/// One view of a scan as a tile: as it was drawn once that is there, and the photo it is drawn
+/// from until then. Only a first scan is drawn; the later ones show their photos.
+///
+/// Where two scans are compared, the photos are shown instead: a drawing next to a photo
+/// would show a difference that isn't there.
+struct ScanPictureView: View {
+    let scan: Scan
+    let angle: ScanAngle
+    var store = ScanStore.shared
+    /// The size the photo is read at.
+    var maxPixel = 360
+    var cornerRadius: CGFloat = 12
+    /// Shows the photo as it was taken, drawn or not.
+    var showsPhoto = false
+    var studio = PortraitStudio.shared
+
+    var body: some View {
+        let picture = showsPhoto ? nil : studio.picture(angle, of: scan)
+        ZStack {
+            if let picture {
+                tile {
+                    GeometryReader { geo in
+                        let place = Self.place(of: picture, angle: angle, in: geo.size)
+                        Image(uiImage: picture.image)
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: place.width, height: place.height)
+                            .offset(x: place.minX, y: place.minY)
+                    }
+                }
+            } else if !showsPhoto, studio.isFetching(angle, of: scan, in: store) {
+                tile { Color.clear }
+            } else {
+                ScanPhotoView(scan: scan, angle: angle, store: store, maxPixel: maxPixel, cornerRadius: cornerRadius)
+                    .overlay {
+                        if !showsPhoto, studio.isDrawing(angle, of: scan) {
+                            // Says that the photo isn't what will stay here.
+                            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                                .fill(.black.opacity(0.5))
+                                .overlay { ProgressView().controlSize(.small).tint(.white) }
+                        }
+                    }
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.5), value: picture)
     }
 
-    private func tile(_ angle: ScanAngle, @ViewBuilder picture: () -> some View) -> some View {
+    private func tile(@ViewBuilder picture: () -> some View) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return Self.backdrop
             .aspectRatio(0.75, contentMode: .fit)
@@ -171,24 +225,24 @@ struct PortraitStrip: View {
             }
             .transition(.opacity)
             .accessibilityElement()
-            .accessibilityLabel("\(angle.title), drawn by AI from your photos")
+            .accessibilityLabel(PortraitWords.label(angle))
     }
 
-    /// The clear portrait with its head as large as in the other views, which are asked for
-    /// with the head three fifths as tall as the picture.
-    private static func head(of cutout: PortraitCutout) -> some View {
-        GeometryReader { geo in
-            let height = geo.size.height * 0.66 / cutout.frame.height
-            let width = height * cutout.aspect
-            Image(uiImage: cutout.image)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: width, height: height)
-                .offset(
-                    x: geo.size.width / 2 - cutout.frame.center * width,
-                    y: geo.size.height * 0.1 - cutout.frame.top * height
-                )
+    /// Where the whole picture goes in a tile: the heads equally large with their hair at the
+    /// same height, and the shoulders reaching every edge below. From above there is only the
+    /// head, which goes in the middle.
+    static func place(of cutout: PortraitCutout, angle: ScanAngle, in size: CGSize) -> CGRect {
+        if angle == .top {
+            return TopPicture.place(of: cutout, within: CGSize(width: 0.88, height: 0.8), in: size)
         }
+        let height = max(size.height * 0.66 / cutout.frame.height, size.width / cutout.aspect, size.height)
+        let width = height * cutout.aspect
+        return CGRect(
+            x: min(max(size.width / 2 - cutout.frame.center * width, size.width - width), 0),
+            y: max(size.height * 0.1 - cutout.frame.top * height, size.height - height),
+            width: width,
+            height: height
+        )
     }
 
     /// The stage's green, light enough for dark hair to stand out on it.
@@ -197,4 +251,26 @@ struct PortraitStrip: View {
         startPoint: .top,
         endPoint: .bottom
     )
+}
+
+/// The views of a scan in a row.
+struct PortraitStrip: View {
+    let scan: Scan
+    var store = ScanStore.shared
+    var spacing: CGFloat = 8
+    var cornerRadius: CGFloat = 12
+
+    var body: some View {
+        HStack(spacing: spacing) {
+            ForEach(scan.photos, id: \.angle) { photo in
+                ScanPictureView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
+            }
+        }
+    }
+}
+
+private enum PortraitWords {
+    static func label(_ angle: ScanAngle) -> String {
+        "\(angle.title), drawn by AI from your photos"
+    }
 }
