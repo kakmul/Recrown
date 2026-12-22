@@ -117,3 +117,76 @@ struct PortraitStage: View {
         .animation(.easeInOut(duration: 0.6), value: portrait)
     }
 }
+
+/// The five views of a scan in a row, each as it was drawn once that is there and as the photo
+/// it is drawn from until then.
+struct PortraitStrip: View {
+    let scan: Scan
+    var store = ScanStore.shared
+    var spacing: CGFloat = 8
+    var cornerRadius: CGFloat = 12
+    var studio = PortraitStudio.shared
+
+    var body: some View {
+        let pictures = studio.pictures(of: scan)
+        HStack(spacing: spacing) {
+            ForEach(scan.photos, id: \.angle) { photo in
+                ZStack {
+                    if photo.angle == .front, let clear = pictures.clear {
+                        tile(photo.angle) { Self.head(of: clear) }
+                    } else if let view = pictures.views[photo.angle] {
+                        tile(photo.angle) {
+                            Color.clear.overlay(alignment: .top) {
+                                Image(uiImage: view)
+                                    .resizable()
+                                    .scaledToFill()
+                            }
+                        }
+                    } else {
+                        ScanPhotoView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
+                            .transition(.opacity)
+                    }
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.5), value: pictures)
+    }
+
+    private func tile(_ angle: ScanAngle, @ViewBuilder picture: () -> some View) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return Self.backdrop
+            .aspectRatio(0.75, contentMode: .fit)
+            .overlay { picture() }
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(Theme.stroke, lineWidth: 1)
+            }
+            .transition(.opacity)
+            .accessibilityElement()
+            .accessibilityLabel("\(angle.title), drawn by AI from your photos")
+    }
+
+    /// The clear portrait with its head as large as in the other views, which are asked for
+    /// with the head three fifths as tall as the picture.
+    private static func head(of cutout: PortraitCutout) -> some View {
+        GeometryReader { geo in
+            let height = geo.size.height * 0.66 / cutout.frame.height
+            let width = height * cutout.aspect
+            Image(uiImage: cutout.image)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: width, height: height)
+                .offset(
+                    x: geo.size.width / 2 - cutout.frame.center * width,
+                    y: geo.size.height * 0.1 - cutout.frame.top * height
+                )
+        }
+    }
+
+    /// The stage's green, light enough for dark hair to stand out on it.
+    private static let backdrop = LinearGradient(
+        colors: [Color(red: 0.2, green: 0.44, blue: 0.36), Color(red: 0.09, green: 0.27, blue: 0.21)],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+}

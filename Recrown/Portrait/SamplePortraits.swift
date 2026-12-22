@@ -36,7 +36,7 @@ nonisolated struct SamplePortraits: PortraitService {
             // as tall as the portrait, with its shoulders running off the edges.
             let height = size.height * 0.5 / (0.785 / 1.75)
             let width = height * 1.6 / 1.75
-            UIImage(named: look == .clear ? "ExampleHead" : "ExampleHeadFuller")?.draw(in: CGRect(
+            UIImage(named: look == .fuller ? "ExampleHeadFuller" : "ExampleHead")?.draw(in: CGRect(
                 x: (size.width - width) / 2,
                 y: size.height * 0.08 - height * (1 - 0.785) / 2 / 1.75,
                 width: width,

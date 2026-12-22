@@ -3,8 +3,9 @@ import { Refusal } from "./caller";
 const day = 24 * 60 * 60 * 1000;
 
 /**
- * How often one copy of the app may do each thing in a day. A scan takes four portraits, four
- * uploads and two model steps: a model is generated and then converted.
+ * How often one copy of the app may do each thing in a day. A first scan takes six portraits. In
+ * the build with 3D models a scan takes four, with four uploads and two model steps: a model is
+ * generated and then converted.
  */
 const most = { portrait: 24, upload: 24, model: 12 };
 

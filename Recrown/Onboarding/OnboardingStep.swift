@@ -4,8 +4,8 @@ import Foundation
 nonisolated enum OnboardingStep: Int, CaseIterable, Hashable, Sendable {
     case welcome
     case name
-    /// The baseline scan, straight after the name. Left out when a scan is already on the
-    /// phone.
+    /// The baseline scan, straight after the name. It is offered with a scan already on the
+    /// phone too, which a new one then replaces.
     case scan
     case gender
     case age

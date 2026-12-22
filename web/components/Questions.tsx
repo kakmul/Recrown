@@ -39,7 +39,7 @@ const questions = [
   {
     ask: "Do my photos leave my iPhone?",
     answer:
-      "Four of them do, once. When you finish your first scan, they go to OpenAI, which draws your AI portrait. The app tells you before you start. Later scans aren’t sent: they’re stored in the app, and the light and focus check runs on the iPhone itself. If you back up your iPhone, the backup includes them.",
+      "Those of your first scan do. When you finish it, they go to OpenAI, which draws your AI portraits. The app tells you before you start. Later scans aren’t sent: they’re stored in the app, and the light and focus check runs on the iPhone itself. If you back up your iPhone, the backup includes them.",
   },
   {
     ask: "Can I delete my scans?",

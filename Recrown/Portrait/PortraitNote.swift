@@ -14,7 +14,7 @@ struct PortraitAgreement: View {
 
     static let words: AttributedString = {
         var text = AttributedString(
-            "By tapping Start scan, you agree that four of the photos are sent to OpenAI, an outside AI service, to draw your portrait and a picture of you with fuller hair."
+            "By tapping Start scan, you agree that your five photos are sent to OpenAI, an outside AI service, to draw clear pictures of you and one with fuller hair."
         )
         if let policy = AppLinks.privacy {
             var link = AttributedString("Privacy policy")
@@ -87,7 +87,7 @@ struct PortraitNote: View {
                     studio.prepare(scan, in: store)
                 }
                 .buttonStyle(QuietButtonStyle())
-                note("Four photos go to OpenAI, an outside AI service.")
+                note("Your five photos go to OpenAI, an outside AI service.")
             }
         }
     }

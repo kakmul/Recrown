@@ -27,13 +27,36 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.scan.secondaryTitle, "Not now")
     }
 
-    func testTheScanStepIsPassedOverOnceThereIsAScan() throws {
+    func testTheScanStepStaysOnceThereIsAScan() throws {
         let scan = try store.save(try Self.shots())
         let model = OnboardingModel(scans: store)
 
         XCTAssertEqual(model.scan?.id, scan.id)
-        XCTAssertEqual(model.step(after: .name), .gender)
-        XCTAssertEqual(model.step(before: .gender), .name)
+        XCTAssertEqual(model.step(after: .name), .scan)
+        XCTAssertEqual(model.step(before: .gender), .scan)
+    }
+
+    func testANewScanTakesThePlaceOfTheOneFromAnEarlierTry() throws {
+        _ = try store.save(try Self.shots(), date: .now.addingTimeInterval(-3600))
+        let model = OnboardingModel(step: .scan, scans: store)
+
+        let new = try store.save(try Self.shots())
+        model.scanFinished(new)
+
+        XCTAssertEqual(store.all().map(\.id), [new.id])
+        XCTAssertEqual(store.baseline?.id, new.id)
+        XCTAssertEqual(model.scan?.id, new.id)
+    }
+
+    func testScansOfSomeoneWhoUsesTheAppAreLeftAlone() throws {
+        for day in 1...2 {
+            _ = try store.save(try Self.shots(), date: .now.addingTimeInterval(Double(-day) * 86_400))
+        }
+        let model = OnboardingModel(step: .scan, scans: store)
+
+        model.scanFinished(try store.save(try Self.shots()))
+
+        XCTAssertEqual(store.all().count, 3)
     }
 
     func testTheQuestionsCarryOnAfterAFinishedScan() throws {

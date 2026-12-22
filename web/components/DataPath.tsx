@@ -11,7 +11,7 @@ const stops = [
   },
   {
     where: "OpenAI",
-    what: "Gets four photos of your first scan and draws your AI portrait from them. Later scans are never sent.",
+    what: "Gets the photos of your first scan and draws your AI portraits from them. Later scans are never sent.",
   },
 ];
 
@@ -22,7 +22,7 @@ export function DataPath() {
         <h2 id="data-title">Where your photos go.</h2>
         <p className="lede">
           They’re pictures of your own head, so you should know. Recrown stores them on your iPhone and checks their light
-          and focus there too. Four photos of your first scan also go to one outside service.
+          and focus there too. The photos of your first scan also go to one outside service.
         </p>
       </div>
       <ol className={s.path}>

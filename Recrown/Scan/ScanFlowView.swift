@@ -62,6 +62,7 @@ struct ScanFlowView: View {
     init(
         store: ScanStore = .shared,
         showsIntro: Bool = true,
+        replacesBaseline: Bool = false,
         onFinish: @escaping (Scan) -> Void,
         onCancel: @escaping () -> Void
     ) {
@@ -73,7 +74,7 @@ struct ScanFlowView: View {
             onFinish(scan)
         }
         _model = State(initialValue: model)
-        sendsPhotos = PortraitStudio.shared.drawsNextScan(in: store)
+        sendsPhotos = PortraitStudio.shared.drawsNextScan(in: store, replacingBaseline: replacesBaseline)
         self.showsIntro = showsIntro
         self.onCancel = onCancel
     }

@@ -5,7 +5,7 @@ import SwiftUI
 struct ScanStep: View {
     var body: some View {
         ScrollView {
-            ScanIntroContent()
+            ScanIntroContent(hasAgreement: PortraitStudio.shared.isAvailable)
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.top, 8)
                 .padding(.bottom, 28)

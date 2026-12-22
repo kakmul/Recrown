@@ -92,13 +92,15 @@ struct ScanExplainerStep: View {
     private var picture: some View {
         if let scan {
             VStack(spacing: 14) {
+                // Tall enough for the head to fill the stage, so the hair can be seen well.
                 PortraitStage(scan: scan, store: store, bleed: 50)
-                    .frame(height: 300)
+                    .frame(height: 420)
                 PortraitNote(scan: scan, store: store)
-                ScanStrip(scan: scan, store: store, spacing: 8, cornerRadius: 10)
+                PortraitStrip(scan: scan, store: store, spacing: 8, cornerRadius: 10)
                     .frame(height: 72)
             }
-            .padding(.top, 8)
+            // The stage keeps some room above the hair, which the header already gives.
+            .padding(.top, -28)
         } else {
             HeadPicture(look: .turned, bleed: 110)
                 .frame(height: 300)

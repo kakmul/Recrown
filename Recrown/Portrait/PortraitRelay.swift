@@ -59,7 +59,7 @@ nonisolated struct RelayPortraitClient: PortraitService {
         // A picture can take a couple of minutes to draw.
         request.timeoutInterval = 290
         // Only photos are made smaller: a portrait would lose its transparent background.
-        let sent = look == .clear ? Self.fitting(pictures) : pictures
+        let sent = look == .fuller ? pictures : Self.fitting(pictures)
         request.httpBody = try JSONEncoder().encode(
             Body(view: look.rawValue, photos: sent.map { $0.base64EncodedString() })
         )

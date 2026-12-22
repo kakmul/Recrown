@@ -47,7 +47,13 @@ final class PortraitTests: XCTestCase {
         XCTAssertEqual(body["background"] as? String, "transparent")
         XCTAssertEqual(body["output_format"] as? String, "webp", "A JPEG has no transparent background.")
         XCTAssertEqual(body["size"] as? String, "1024x1536")
+        XCTAssertEqual(body["quality"] as? String, "high")
         XCTAssertEqual(body["n"] as? Int, 1)
+
+        _ = try await client.portrait(.clearTop, from: [Data([1])])
+        let small = try Self.body(of: try XCTUnwrap(sent.requests.last))
+        XCTAssertEqual(small["quality"] as? String, "medium", "The small views are drawn for less.")
+        XCTAssertEqual(small["background"] as? String, "transparent")
     }
 
     func testTheWordsKeepThePersonAsTheyAre() {
@@ -59,6 +65,12 @@ final class PortraitTests: XCTestCase {
         XCTAssertTrue(fuller.contains("with one change: the person's hair is fuller"))
         XCTAssertTrue(fuller.contains("Keep everything else exactly as it is"))
         XCTAssertTrue(fuller.contains("fully transparent"))
+        for look in ScanAngle.allCases.compactMap(PortraitLook.view) {
+            let words = OpenAIPortraitClient.prompt(for: look)
+            XCTAssertTrue(words.contains("exactly as "), "\(look)")
+            XCTAssertTrue(words.contains("do not add, thicken or tidy hair"), "\(look)")
+            XCTAssertTrue(words.contains("fully transparent"), "\(look)")
+        }
     }
 
     func testPictureErrorsAreToldApart() {
@@ -125,7 +137,42 @@ final class PortraitTests: XCTestCase {
 
         studio.agree()
         await studio.prepare(scan, in: store)?.value
-        XCTAssertEqual(service.asked, [.clear, .fuller])
+        XCTAssertEqual(Set(service.asked), Set(PortraitLook.allCases))
+        XCTAssertEqual(service.asked.count, PortraitLook.allCases.count)
+    }
+
+    func testEachOtherViewIsDrawnFromItsOwnPhotoFirst() async throws {
+        let scan = try Self.save(in: store)
+        let service = StandIn()
+        let studio = PortraitStudio(service: service, defaults: defaults)
+        studio.agree()
+
+        await studio.prepare(scan, in: store)?.value
+
+        for angle in [ScanAngle.left, .right, .top, .back] {
+            let look = try XCTUnwrap(PortraitLook.view(angle))
+            XCTAssertEqual(service.given[look]?.first, try Data(contentsOf: store.photoURL(angle, in: scan)), "\(angle)")
+            XCTAssertNotNil(studio.pictures(of: scan).views[angle], "\(angle)")
+        }
+        XCTAssertNil(PortraitLook.view(.front), "The front is the clear portrait.")
+    }
+
+    func testAViewThatFailsLeavesThePortraitsAndIsTriedAtTheNextLaunch() async throws {
+        let scan = try Self.save(in: store)
+        let first = PortraitStudio(service: StandIn(failing: .clearTop), defaults: defaults)
+        first.agree()
+        await first.prepare(scan, in: store)?.value
+        XCTAssertEqual(first.status(of: scan), .idle)
+        XCTAssertNotNil(first.pictures(of: scan).fuller)
+        XCTAssertNil(first.pictures(of: scan).views[.top])
+        XCTAssertNotNil(first.pictures(of: scan).views[.back])
+        XCTAssertNil(first.prepare(scan, in: store))
+
+        let service = StandIn()
+        let second = PortraitStudio(service: service, defaults: defaults)
+        await second.prepare(scan, in: store)?.value
+        XCTAssertEqual(service.asked, [.clearTop], "What is there isn't paid for twice.")
+        XCTAssertNotNil(second.pictures(of: scan).views[.top])
     }
 
     func testOnlyAFirstScanSaysThatPhotosAreSent() throws {
@@ -133,6 +180,7 @@ final class PortraitTests: XCTestCase {
         XCTAssertTrue(studio.drawsNextScan(in: store))
         _ = try Self.save(in: store)
         XCTAssertFalse(studio.drawsNextScan(in: store))
+        XCTAssertTrue(studio.drawsNextScan(in: store, replacingBaseline: true))
         XCTAssertFalse(PortraitStudio(service: nil).drawsNextScan(in: store))
     }
 
@@ -203,7 +251,8 @@ final class PortraitTests: XCTestCase {
 
         service.recover()
         await studio.prepare(scan, in: store, again: true)?.value
-        XCTAssertEqual(service.asked, [.clear, .fuller, .fuller], "The clear portrait isn't paid for twice.")
+        XCTAssertEqual(service.asked.filter(\.isLarge), [.clear, .fuller, .fuller], "The clear portrait isn't paid for twice.")
+        XCTAssertEqual(service.asked.count, PortraitLook.allCases.count + 1)
         XCTAssertNotNil(studio.pictures(of: scan).fuller)
         XCTAssertEqual(studio.status(of: scan), .idle)
     }

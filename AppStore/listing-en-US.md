@@ -63,7 +63,7 @@ MADE FOR YOU IF
 • You want dated photos to show your dermatologist
 
 YOUR DATA
-There's no account to create. Your scans, plan and routine log are stored on your iPhone, and you can delete them at any time. Four photos of your first scan are sent to OpenAI, which draws your AI portrait. Later scans are never sent.
+There's no account to create. Your scans, plan and routine log are stored on your iPhone, and you can delete them at any time. The photos of your first scan are sent to OpenAI, which draws your AI portraits. Later scans are never sent.
 
 RECROWN PLUS
 Recrown is free to download and your first scan is included. A Recrown Plus subscription is needed to go on from there: the routine log, new scans and comparisons. Choose yearly or monthly. The yearly plan starts with a 7-day free trial for new subscribers.
@@ -122,7 +122,7 @@ Nama grup: Recrown Plus. Deskripsi lama ("Unlimited 3D scans, comparisons and tr
 | What's New | Tidak ada untuk versi pertama |
 | Regulated medical device | Harus dideklarasikan untuk kategori Health & Fitness. Usulan: bukan alat medis, karena app tidak mendiagnosis atau mengobati. Keputusan akhirnya di kamu. |
 
-**App Privacy:** isi "Photos or Videos", tujuan "App Functionality", tidak untuk tracking, karena empat foto scan pertama dikirim ke OpenAI untuk potret AI. Kode tidak berisi analytics atau iklan, dan jawaban onboarding tidak dikirim ke mana pun. Status "linked to user" bergantung pada kebijakan penyimpanan OpenAI, jadi cek dulu sebelum menjawab.
+**App Privacy:** isi "Photos or Videos", tujuan "App Functionality", tidak untuk tracking, karena lima foto scan pertama dikirim ke OpenAI untuk potret AI. Kode tidak berisi analytics atau iklan, dan jawaban onboarding tidak dikirim ke mana pun. Status "linked to user" bergantung pada kebijakan penyimpanan OpenAI, jadi cek dulu sebelum menjawab.
 
 **Age rating:** jawab apa adanya. App menyebut obat dan perawatan rambut, jadi bagian informasi medis atau perawatan jangan diisi "None".
 
@@ -139,7 +139,7 @@ HOW TO TEST
 5. The next scan opens when it is due (2 weeks, 1 month or 3 months after the last one, as chosen in Profile). This is intended.
 
 PHOTOS
-The photos are stored on the device, and the light and focus check runs there. When the first scan is finished, four of its photos are sent, through our own server, to OpenAI, which draws a clear portrait and an illustration of the user with fuller hair. The app asks for permission before the first photo is taken: the text above the "Start scan" button names OpenAI, says what is sent and why, links to the privacy policy, and says that tapping the button means agreeing. If the user taps "Not now", nothing is sent. Later scans are never sent.
+The photos are stored on the device, and the light and focus check runs there. When the first scan is finished, its five photos are sent, through our own server, to OpenAI, which draws a clear picture of each view and an illustration of the user with fuller hair. The app asks for permission before the first photo is taken: the text above the "Start scan" button names OpenAI, says what is sent and why, links to the privacy policy, and says that tapping the button means agreeing. If the user taps "Not now", nothing is sent. Later scans are never sent.
 The illustration appears on the offer screen as "Month 6" under the words "Illustration only, not a real result." It is not a prediction.
 
 HEALTH

@@ -99,7 +99,7 @@ nonisolated struct ScanStore: Sendable {
 
     /// Where the photos are, said to the person. The one thing that sends a photo anywhere is
     /// `PortraitStudio`, after they have agreed to it.
-    static let privacyNote = storageNote + " Only four from your first scan are sent to OpenAI, to draw your AI portrait."
+    static let privacyNote = storageNote + " Only those of your first scan are sent to OpenAI, to draw your AI portraits."
 
     /// Writes the photos and their description, and hands back the scan they make up.
     func save(_ shots: [ScanAngle: Shot], date: Date = .now) throws -> Scan {

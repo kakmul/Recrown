@@ -1,7 +1,7 @@
 import { readObject } from "@/lib/relay/body";
 import { identify, Refusal } from "@/lib/relay/caller";
 import { count } from "@/lib/relay/limits";
-import { cutouts, views } from "@/lib/relay/prompts";
+import { cutouts, small, views } from "@/lib/relay/prompts";
 
 /** A picture can take a couple of minutes to draw. */
 export const maxDuration = 300;
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
         prompt,
         images: photos.map((photo) => ({ image_url: dataUrl(photo) })),
         size: "1024x1536",
-        quality: "high",
+        quality: small.has(view as string) ? "medium" : "high",
         ...(cutouts.has(view as string)
           ? { output_format: "webp", output_compression: 95, background: "transparent" }
           : { output_format: "jpeg", background: "opaque" }),

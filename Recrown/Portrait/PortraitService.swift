@@ -1,19 +1,52 @@
 import Foundation
 
-/// The two pictures drawn from a person's first scan. Both show the person cut out, with
-/// nothing behind them, so they stand on the dark stage by themselves.
+/// The pictures drawn from a person's first scan. All show the person cut out, with nothing
+/// behind them, so they stand on the dark stage by themselves. The names are also what the
+/// server knows them by.
 nonisolated enum PortraitLook: String, CaseIterable, Sendable {
     /// The person as the photos show them, sharp and evenly lit.
     case clear
     /// The clear portrait again with fuller hair. It is an illustration: nothing the app
     /// knows says how anyone's hair will turn out, so it is never called a prediction.
     case fuller
+    /// The scan's other views, sharp and evenly lit, for the row of small pictures. The front
+    /// one there is the clear portrait.
+    case clearLeft, clearRight, clearTop, clearBack
+
+    /// The drawing of one view of a scan. Nil for the front, which is the clear portrait.
+    static func view(_ angle: ScanAngle) -> PortraitLook? {
+        switch angle {
+        case .front: nil
+        case .left: .clearLeft
+        case .right: .clearRight
+        case .top: .clearTop
+        case .back: .clearBack
+        }
+    }
+
+    /// The photos a picture is drawn from: the first leads, and the others are there to go by.
+    /// Empty for the fuller portrait, which is drawn from the clear one.
+    var references: [ScanAngle] {
+        switch self {
+        case .clear: [.front, .left, .right, .top]
+        case .fuller: []
+        case .clearLeft: [.left, .front, .top]
+        case .clearRight: [.right, .front, .top]
+        case .clearTop: [.top, .front, .left]
+        case .clearBack: [.back, .top, .left, .right]
+        }
+    }
+
+    /// True for the two large portraits. The other views are only ever shown small.
+    var isLarge: Bool {
+        self == .clear || self == .fuller
+    }
 }
 
 /// Something that draws portraits from a scan's photos.
 nonisolated protocol PortraitService: Sendable {
-    /// One picture with a transparent background, as a WebP. The clear portrait is drawn
-    /// from the photos, the front one first; the fuller one from the clear portrait.
+    /// One picture with a transparent background, as a WebP. It is drawn from the photos in
+    /// `PortraitLook.references`, in that order; the fuller one from the clear portrait.
     func portrait(_ look: PortraitLook, from pictures: [Data]) async throws -> Data
 }
 
@@ -66,6 +99,9 @@ nonisolated struct OpenAIPortraitClient: PortraitService {
         switch look {
         case .clear: clearPrompt
         case .fuller: fullerPrompt
+        case .clearLeft, .clearRight: sidePrompt
+        case .clearTop: topPrompt
+        case .clearBack: backPrompt
         }
     }
 
@@ -101,6 +137,65 @@ nonisolated struct OpenAIPortraitClient: PortraitService {
     with nothing behind the person and clean edges around the hair.
     """
 
+    private static let sidePrompt = """
+    These photos show one person's head. The first shows it from one side; the others show the \
+    same person from the front and from above. Make one sharp, clear studio photograph of this \
+    same person in profile from that side: the head upright and level, the face pointing at the \
+    same edge of the picture as in the first photo, a neutral expression and the mouth closed, \
+    in soft, even light with no hard shadows. Cut the person out: the background is fully \
+    transparent, with nothing behind them, no backdrop, no shadow and no outline, and with clean \
+    edges around the hair.
+
+    Frame it upright with the head centered and about three fifths as tall as the picture, the \
+    whole head and all of the hair inside it, a little empty space above the hair, and the neck \
+    and shoulders below, running off the bottom edge.
+
+    Keep the person exactly as they are in the photos: the same face, skin, age and ear, the \
+    hairline at the temple, hair color, hair length, hairstyle and hair density, including any \
+    thin or bald areas, and the same clothing. Do not retouch, beautify, smooth or slim \
+    anything, do not add, thicken or tidy hair, and do not mirror the person. Glasses, earphones \
+    or jewellery the person is wearing stay as they are. Leave out hands, anyone else in the \
+    photos and everything that was behind the person.
+    """
+
+    private static let topPrompt = """
+    These photos show one person's head. The first shows it from above; the others show the same \
+    person from the front and from one side. Make one sharp, clear studio photograph of the top \
+    of this same person's head, seen from directly above and turned the same way as in the first \
+    photo, in soft, even light with no hard shadows, with the single hairs and the scalp in \
+    focus. Cut the person out: the background is fully transparent, with nothing behind them, no \
+    backdrop, no shadow and no outline, and with clean edges around the hair.
+
+    Frame it upright with the head centered and about three fifths as tall as the picture, all \
+    of the hair inside it, and only as much of the shoulders around it as can be seen from \
+    above.
+
+    Keep the hair exactly as it is in the photos: the same color, length, style, parting, swirl \
+    at the crown and density, including every thin or bald area and the scalp that shows \
+    through, as the first photo shows them. Keep the same skin and clothing. Do not retouch or \
+    smooth anything, and do not add, thicken or tidy hair. Leave out hands, arms, anyone else in \
+    the photos and everything that was behind the person.
+    """
+
+    private static let backPrompt = """
+    These photos show one person's head. The first shows it from behind, the second from above, \
+    and the others from the sides. Make one sharp, clear studio photograph of this same person \
+    seen from directly behind, with the camera level with the ears: the head upright and level, \
+    with no part of the face showing, in soft, even light with no hard shadows. Cut the person \
+    out: the background is fully transparent, with nothing behind them, no backdrop, no shadow \
+    and no outline, and with clean edges around the hair.
+
+    Frame it upright with the head centered and about three fifths as tall as the picture, the \
+    whole head and all of the hair inside it, a little empty space above the hair, and the neck \
+    and shoulders below, running off the bottom edge.
+
+    Keep the person exactly as they are in the photos: the same ears, skin and clothing, hair \
+    color, hair length, hairstyle and hair density, including the swirl at the crown and any \
+    thin or bald areas on the crown and the back of the head, as the first two photos show them. \
+    Do not retouch or smooth anything, and do not add, thicken or tidy hair. Leave out hands, \
+    arms, anyone else in the photos and everything that was behind the person.
+    """
+
     var apiKey: String
     /// The model the docs name for fine detail, which a face needs. It also draws
     /// transparent backgrounds, which not every model does.
@@ -114,7 +209,9 @@ nonisolated struct OpenAIPortraitClient: PortraitService {
             prompt: Self.prompt(for: look),
             images: pictures.map {
                 EditBody.Image(imageUrl: "data:\(Self.mediaType(of: $0));base64,\($0.base64EncodedString())")
-            }
+            },
+            // The small ones cost a fraction this way, and nobody sees them large.
+            quality: look.isLarge ? "high" : "medium"
         )
         var request = URLRequest(url: baseURL.appending(path: "images/edits"))
         request.httpMethod = "POST"
@@ -164,7 +261,7 @@ nonisolated struct OpenAIPortraitClient: PortraitService {
         var images: [Image]
         /// Upright, like the photos.
         var size = "1024x1536"
-        var quality = "high"
+        var quality: String
         /// WebP and PNG are the formats with a transparent background; a WebP is far smaller.
         var outputFormat = "webp"
         var outputCompression = 95

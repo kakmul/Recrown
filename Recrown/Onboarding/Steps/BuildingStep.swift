@@ -22,7 +22,7 @@ struct BuildingStep: View {
             if let scan = model.scan {
                 PortraitStage(scan: scan, store: model.scans, bleed: 100)
                     .frame(maxWidth: .infinity)
-                    .frame(maxHeight: 320)
+                    .frame(maxHeight: 400)
             } else {
                 HeadPicture(bleed: 100)
                     .frame(maxWidth: .infinity)

@@ -78,7 +78,7 @@ MADE FOR YOU IF
 • You want a hair journal with dated photos to show your dermatologist
 
 WHERE YOUR PHOTOS GO
-No account and no ads. Your scans, plan and routine log are stored on your iPhone. The light and focus check runs on the iPhone itself. Four photos of your first scan are sent to OpenAI, which draws your AI portrait. Later scans are never sent. With Plus, you can delete a later scan on its own, or all your data at once, inside the app. Deleting the app removes its data from your iPhone.
+No account and no ads. Your scans, plan and routine log are stored on your iPhone. The light and focus check runs on the iPhone itself. The photos of your first scan are sent to OpenAI, which draws your AI portraits. Later scans are never sent. With Plus, you can delete a later scan on its own, or all your data at once, inside the app. Deleting the app removes its data from your iPhone.
 
 RECROWN PLUS
 Choose yearly or monthly. The yearly plan starts with a 7-day free trial for new subscribers.

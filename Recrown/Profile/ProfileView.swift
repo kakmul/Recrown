@@ -249,7 +249,7 @@ struct ProfileView: View {
     }
 
     /// Where the person's data is, said in full.
-    private let dataNote = "Your photos, plan and routine log are stored on this iPhone, and there’s no account. Four photos of your first scan are sent to OpenAI to draw your AI portrait."
+    private let dataNote = "Your photos, plan and routine log are stored on this iPhone, and there’s no account. The photos of your first scan are sent to OpenAI to draw your AI portraits."
 
     private static var version: String {
         let info = Bundle.main.infoDictionary

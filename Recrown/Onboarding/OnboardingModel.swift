@@ -160,7 +160,15 @@ final class OnboardingModel {
     }
 
     /// The scanner saved a scan. The questions carry on underneath the scanner while it leaves.
+    ///
+    /// There is one baseline, so a new one takes the place of a scan from an earlier try. More
+    /// than one other scan means someone has been using the app, and those are left alone.
     func scanFinished(_ saved: Scan) {
+        let others = scans.all().filter { $0.id != saved.id }
+        if others.count == 1, let earlier = others.first {
+            PortraitStudio.shared.drop(earlier)
+            scans.delete(earlier)
+        }
         scan = saved
         isScanning = false
         if step == .scan, let next = step(after: .scan) {
@@ -196,8 +204,6 @@ final class OnboardingModel {
 
     private func isIncluded(_ candidate: OnboardingStep) -> Bool {
         switch candidate {
-        // One baseline is enough: with a scan on the phone the step is passed over.
-        case .scan: scan == nil
         case .zones, .duration: !isMonitoringOnly
         default: true
         }

@@ -11,12 +11,12 @@ export const metadata = helpMetadata(
 
 const places = [
   {
-    what: "The five photos of a scan",
+    what: "The photos of every later scan",
     who: "Your iPhone",
     kept: "Until you delete them.",
   },
   {
-    what: "Four photos of your first scan, and the two AI pictures drawn from them",
+    what: "The five photos of your first scan, and the AI pictures drawn from them",
     who: "Your iPhone and OpenAI",
     kept: "On your iPhone until you delete them. At OpenAI, normally up to 30 days.",
   },
@@ -39,8 +39,8 @@ export default function Privacy() {
       <div className={s.top}>
         <h1>Privacy</h1>
         <p className="lede">
-          Recrown keeps your scans on your iPhone. Four photos of your first scan are also sent to one outside service,
-          OpenAI, which draws your AI portrait. This page says what is stored, what is sent, and how to delete your data.
+          Recrown keeps your scans on your iPhone. The photos of your first scan are also sent to one outside service,
+          OpenAI, which draws your AI portraits. This page says what is stored, what is sent, and how to delete your data.
         </p>
         <p className="note">Last updated {site.privacyUpdated}</p>
       </div>
@@ -94,9 +94,10 @@ export default function Privacy() {
           <h2>What Recrown sends</h2>
           <div className={s.text}>
             <p>
-              When you finish your first scan, four of its photos go to <strong>OpenAI</strong>: front, both sides and top.
-              It draws two pictures of you from them: a clear portrait, and an illustration of you with fuller hair. The
-              illustration is not a prediction. Later scans are never sent.
+              When you finish your first scan, its five photos go to <strong>OpenAI</strong>: front, both sides, top and
+              back. It draws a clear picture of each view from them, and an illustration of you with fuller hair. The
+              illustration is not a prediction. Later scans are never sent. If you start over before the setup is done and
+              take that first scan again, the new photos are sent too.
             </p>
             <p>
               The app says this right above the button that starts the scan, and tapping it means you agree. There’s no way
