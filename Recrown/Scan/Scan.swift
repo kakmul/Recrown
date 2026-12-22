@@ -202,6 +202,11 @@ nonisolated struct ScanStore: Sendable {
         try? FileManager.default.removeItem(at: root)
     }
 
+    /// Removes one scan: its photos, its portraits and its 3D model.
+    func delete(_ scan: Scan) {
+        try? FileManager.default.removeItem(at: folder(for: scan))
+    }
+
     private static let descriptionName = "scan.json"
 
     private static func description(in folder: URL) -> Scan? {

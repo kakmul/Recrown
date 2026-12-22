@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct RecrownApp: App {
@@ -99,7 +100,7 @@ struct RootView: View {
                             .transition(.opacity)
                     }
                 case .home:
-                    HomeView(profile: profile, onRestartOnboarding: restartOnboarding)
+                    home(for: profile)
                         .transition(.opacity)
                 }
             } else {
@@ -154,6 +155,37 @@ struct RootView: View {
         #endif
     }
 
+    /// The app itself, behind its tab bar.
+    @ViewBuilder
+    private func home(for profile: UserProfile) -> some View {
+        #if DEBUG
+        if let sample = DebugOptions.sampleLibrary {
+            // Sample scans and a routine log that is never saved, for looking at the tabs.
+            MainTabView(
+                profile: profile,
+                main: MainModel(store: sample.store, tab: DebugOptions.startTab),
+                routine: RoutineStore(defaults: nil, log: sample.routine),
+                onUpdateProfile: { self.profile = $0 },
+                onStartOver: restartOnboarding
+            )
+        } else {
+            MainTabView(
+                profile: profile,
+                main: MainModel(tab: DebugOptions.startTab),
+                onUpdateProfile: updateProfile,
+                onStartOver: restartOnboarding
+            )
+        }
+        #else
+        MainTabView(profile: profile, onUpdateProfile: updateProfile, onStartOver: restartOnboarding)
+        #endif
+    }
+
+    private func updateProfile(_ changed: UserProfile) {
+        ProfileStore.save(changed)
+        profile = changed
+    }
+
     /// The scan the summary is of: the one the onboarding ended with, or after a launch,
     /// the first one kept.
     private var summaryScan: Scan? {
@@ -185,10 +217,13 @@ struct RootView: View {
         }
     }
 
+    /// Clears everything the app keeps on this phone and shows the onboarding again.
     private func restartOnboarding() {
         HeadModelBuilder.shared.reset()
         ScanStore.shared.clear()
         ProfileStore.clear()
+        RoutineStore.clearSaved()
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [ScanReminders.identifier])
         profile = nil
         baseline = nil
         hasSeenRating = false
@@ -206,8 +241,13 @@ struct RootView: View {
 /// - `-debugScreen paywall` (or `home`, `scan`, `summary`, `rating`) opens that screen with the saved
 ///   profile, or a sample one before the onboarding has been through. `summary` shows a
 ///   drawn sample scan kept in a temporary folder.
+/// - `-debugTab progress` (or `home`, `routine`, `profile`) opens the app on that tab.
+/// - `-debugScans 3` shows the app with that many drawn sample scans, a month apart, kept
+///   in a temporary folder, and a sample routine log that is never saved. The person's
+///   own scans and log are left alone.
 /// - `-mockStore ready` (or `noTrial`, `loading`, `unavailable`) replaces the App Store
 ///   with stand-in plans, for looking at the paywall without a StoreKit configuration.
+///   `-mockStore plus` has Recrown Plus already active.
 /// - `-mockModel ready` (or `fail`) replaces the 3D model service with a stand-in that sends
 ///   nothing anywhere and hands back the head that ships with the app. The simulator runs
 ///   that way by itself; `-mockModel real` there asks for the real services.
@@ -258,7 +298,29 @@ enum DebugOptions {
     #if DEBUG
     /// The sample scan behind `-debugScreen summary`, made once.
     static let sampleScan = ScanSamples.storedScan()
+
+    /// True when the app was asked to show sample scans in place of the person's own.
+    static var usesSampleScans: Bool {
+        UserDefaults.standard.integer(forKey: "debugScans") > 0
+    }
+
+    /// The sample scans and routine log behind `-debugScans`, made once.
+    static let sampleLibrary: (store: ScanStore, routine: RoutineLog)? = {
+        let count = UserDefaults.standard.integer(forKey: "debugScans")
+        guard count > 0, let store = ScanSamples.storedLibrary(count: min(count, 6)) else { return nil }
+        return (store, ScanSamples.routineLog())
+    }()
     #endif
+
+    /// The tab to open the app on.
+    static var startTab: MainTab {
+        #if DEBUG
+        if let name = UserDefaults.standard.string(forKey: "debugTab"), let tab = MainTab(rawValue: name) {
+            return tab
+        }
+        #endif
+        return .home
+    }
 
     /// The profile for a screen that was asked for directly: the person's own when the
     /// onboarding has been through, so the screen says their name, and the sample otherwise.

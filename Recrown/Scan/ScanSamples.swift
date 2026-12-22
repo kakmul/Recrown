@@ -5,7 +5,7 @@ import UIKit
 /// to show. Each is a drawing, labeled as a sample, never a picture of anyone.
 enum ScanSamples {
     /// A drawn stand-in for one view of a scan.
-    static func jpeg(for angle: ScanAngle) -> Data {
+    static func jpeg(for angle: ScanAngle, strokes: Int = 900, note: String? = nil) -> Data {
         let size = CGSize(width: 900, height: 1200)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -27,7 +27,7 @@ enum ScanSamples {
                 return CGFloat(seed >> 40) / CGFloat(1 << 24)
             }
             canvas.setLineWidth(5)
-            for _ in 0..<900 {
+            for _ in 0..<strokes {
                 let x = 150 + next() * 600
                 let y = 200 + next() * 420
                 let shade = 0.10 + next() * 0.22
@@ -37,7 +37,7 @@ enum ScanSamples {
                 canvas.strokePath()
             }
 
-            let label = "Sample · \(angle.title)" as NSString
+            let label = "Sample · \(note.map { "\($0) · " } ?? "")\(angle.title)" as NSString
             label.draw(
                 at: CGPoint(x: 40, y: 40),
                 withAttributes: [
@@ -59,6 +59,41 @@ enum ScanSamples {
         }
         guard let scan = try? store.save(shots) else { return nil }
         return (store, scan)
+    }
+
+    /// Several sample scans a month apart, the newest taken eight days ago, saved in a
+    /// temporary folder of their own. Each drawing says which scan it belongs to, and the
+    /// later ones are drawn with more strokes so that two of them differ when compared.
+    static func storedLibrary(count: Int) -> ScanStore? {
+        let store = ScanStore(root: FileManager.default.temporaryDirectory.appending(path: "SampleLibrary", directoryHint: .isDirectory))
+        store.clear()
+        let calendar = Calendar.current
+        let newest = calendar.date(byAdding: .day, value: -8, to: .now) ?? .now
+        for index in 0..<count {
+            let date = calendar.date(byAdding: .month, value: -(count - 1 - index), to: newest) ?? newest
+            var shots: [ScanAngle: Shot] = [:]
+            for angle in ScanAngle.allCases {
+                shots[angle] = ShotProcessor.make(from: jpeg(for: angle, strokes: 500 + index * 450, note: "scan \(index + 1)"))
+            }
+            guard (try? store.save(shots, date: date)) != nil else { return nil }
+        }
+        return store
+    }
+
+    /// A routine log to go with the sample profile: most of the last four weeks ticked
+    /// off, a few days missed, the last week complete and today still open.
+    static func routineLog() -> RoutineLog {
+        var log = RoutineLog()
+        let days = RoutineLog.lastDays(28)
+        for (index, day) in days.enumerated() where index < days.count - 1 {
+            if ![8, 19].contains(index) {
+                log.toggle(.minoxidil, on: day)
+            }
+            if ![3, 13, 19].contains(index) {
+                log.toggle(.supplements, on: day)
+            }
+        }
+        return log
     }
 }
 #endif

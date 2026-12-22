@@ -1,15 +1,14 @@
-import StoreKit
 import SwiftUI
 
+/// The dashboard: where the person stands today. The newest scan and its 3D model, when
+/// the next scan is due, today's routine and how far along the journey is. Everything on
+/// it comes from what is on this phone: the scans, the plan and what was ticked off.
 struct HomeView: View {
     let profile: UserProfile
-    var onRestartOnboarding: () -> Void
 
     @Environment(Store.self) private var store
-    @State private var showsPaywall = false
-    @State private var showsManageSubscription = false
-    @State private var showsScan = false
-    @State private var baseline = ScanStore.shared.baseline
+    @Environment(MainModel.self) private var main
+    @Environment(RoutineStore.self) private var routine
     @State private var appeared = false
 
     private var greeting: String {
@@ -21,77 +20,65 @@ struct HomeView: View {
         }
     }
 
+    private var schedule: ScanSchedule? {
+        main.latest.map { ScanSchedule(cadence: profile.cadence ?? .monthly, lastScan: $0.date) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
                     .reveal(appeared, delay: 0)
 
-                heroSection
-                    .padding(.top, 20)
-                    .reveal(appeared, delay: 0.06)
+                if let schedule {
+                    nextScanCard(schedule)
+                        .padding(.top, 18)
+                        .reveal(appeared, delay: 0.06)
+                }
 
-                if baseline != nil {
+                hero
+                    .padding(.top, schedule == nil ? 20 : 12)
+                    .reveal(appeared, delay: 0.12)
+
+                if schedule != nil {
                     statsRow
-                        .padding(.top, 16)
-                        .reveal(appeared, delay: 0.12)
+                        .padding(.top, 12)
+                        .reveal(appeared, delay: 0.16)
+                }
 
-                    nextScanCard
-                        .padding(.top, 16)
-                        .reveal(appeared, delay: 0.18)
+                todaySection
+                    .padding(.top, 26)
+                    .reveal(appeared, delay: 0.22)
+
+                if let baseline = main.baseline {
+                    journeySection(Journey(start: baseline.date, span: profile.trackingSpan))
+                        .padding(.top, 26)
+                        .reveal(appeared, delay: 0.28)
                 }
 
                 focusZonesSection
-                    .padding(.top, 16)
-                    .reveal(appeared, delay: 0.24)
+                    .padding(.top, 26)
+                    .reveal(appeared, delay: 0.34)
 
-                if !profile.treatments.isEmpty && !profile.treatments.contains(.nothing) {
-                    treatmentsSection
-                        .padding(.top, 16)
-                        .reveal(appeared, delay: 0.30)
+                if !store.isPlus {
+                    plusCard
+                        .padding(.top, 26)
+                        .reveal(appeared, delay: 0.4)
                 }
-
-                insightsSection
-                    .padding(.top, 16)
-                    .reveal(appeared, delay: 0.36)
-
-                plusCard
-                    .padding(.top, 16)
-                    .reveal(appeared, delay: 0.42)
-
-                #if DEBUG
-                Button("Restart onboarding", action: onRestartOnboarding)
-                    .buttonStyle(QuietButtonStyle())
-                    .padding(.top, 20)
-                #endif
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.screenPadding)
             .padding(.top, 16)
-            .padding(.bottom, 40)
+            .padding(.bottom, 32)
         }
-        .scrollIndicators(.hidden)
-        .background(Theme.bg.ignoresSafeArea())
-        .fullScreenCover(isPresented: $showsPaywall) {
-            PaywallView(profile: profile, entry: .upgrade) {
-                showsPaywall = false
-            }
-        }
-        .fullScreenCover(isPresented: $showsScan) {
-            ScanJourney(profile: profile, doneTitle: "Done") { _ in
-                WindowAppearance.setDark(false)
-                baseline = ScanStore.shared.baseline
-                showsScan = false
-            }
-        }
-        .manageSubscriptionsSheet(isPresented: $showsManageSubscription)
+        .tabPage()
         .onAppear { appeared = true }
     }
 
     // MARK: - Header
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 0) {
+        HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     LogoMark(color: Theme.gold)
@@ -99,6 +86,9 @@ struct HomeView: View {
                     Text("Recrown")
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(Theme.inkTertiary)
+                    if store.isPlus {
+                        PlusBadge()
+                    }
                 }
                 Text(profile.firstName.isEmpty ? "\(greeting)." : "\(greeting), \(profile.firstName).")
                     .font(.serif(.title2))
@@ -108,124 +98,127 @@ struct HomeView: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            if store.isPlus {
-                PlusBadge()
+            Button {
+                main.tab = .profile
+            } label: {
+                Avatar(name: profile.firstName, size: 44)
             }
+            .buttonStyle(PressScaleStyle())
+            .accessibilityLabel("Profile")
         }
     }
 
     // MARK: - Hero
 
     @ViewBuilder
-    private var heroSection: some View {
-        if let baseline {
-            baselineHero(for: baseline)
-        } else {
-            firstScanHero
-        }
-    }
-
-    private var firstScanHero: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HeadModelView(bleed: 80)
-                .frame(height: 220)
-                .frame(maxWidth: .infinity)
-
+    private var hero: some View {
+        if let latest = main.latest {
             VStack(alignment: .leading, spacing: 0) {
-                Eyebrow("Get started")
-                Text("Take your baseline scan")
-                    .font(.serif(.title3))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.top, 8)
-                Text("Five guided photos set the reference every later scan is compared against.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 6)
-                Button("Start baseline scan") {
-                    showsScan = true
+                HStack(alignment: .firstTextBaseline) {
+                    Eyebrow(main.scans.count == 1 ? "Your baseline" : "Latest scan")
+                    Spacer()
+                    Text(latest.date.formatted(date: .abbreviated, time: .omitted))
+                        .font(.system(.footnote, weight: .medium))
+                        .foregroundStyle(Theme.inkSecondary)
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                ScanModelCard(scan: latest, store: main.store)
+                    .padding(.top, 12)
+                ScanStrip(scan: latest, store: main.store)
+                    .padding(.top, 12)
+                HStack(spacing: 10) {
+                    Button {
+                        main.startScan(isPlus: store.isPlus)
+                    } label: {
+                        Label("New scan", systemImage: "camera.viewfinder")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    Button {
+                        main.tab = .progress
+                    } label: {
+                        Label("Compare", systemImage: "rectangle.split.2x1")
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
                 .padding(.top, 16)
             }
-        }
-        .stageCard()
-    }
+            .stageCard()
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HeadModelView(bleed: 80)
+                    .frame(height: 220)
+                    .frame(maxWidth: .infinity)
 
-    private func baselineHero(for scan: Scan) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ScanModelCard(scan: scan)
-
-            ScanStrip(scan: scan)
-                .padding(.top, 12)
-        }
-        .stageCard()
-    }
-
-    // MARK: - Stats Row
-
-    private var statsRow: some View {
-        let scan = baseline!
-        let daysSince = Calendar.current.dateComponents([.day], from: scan.date, to: .now).day ?? 0
-        return HStack(spacing: 10) {
-            StatTile(
-                icon: "clock",
-                value: daysSince == 0 ? "Today" : "\(daysSince)d",
-                label: "Since scan"
-            )
-            StatTile(
-                icon: "camera.viewfinder",
-                value: "\(scan.photos.count)",
-                label: "Photos"
-            )
-            StatTile(
-                icon: "scope",
-                value: profile.tracksWholeScalp ? "All" : "\(profile.zones.count)",
-                label: "Zones"
-            )
+                VStack(alignment: .leading, spacing: 0) {
+                    Eyebrow("Get started")
+                    Text("Take your baseline scan")
+                        .font(.serif(.title3))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.top, 8)
+                    Text("Five guided photos set the reference every later scan is compared against.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6)
+                    Button("Start baseline scan") {
+                        main.startScan(isPlus: store.isPlus)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.top, 16)
+                }
+            }
+            .stageCard()
         }
     }
 
-    // MARK: - Next Scan
+    // MARK: - Next scan
 
-    private var nextScanCard: some View {
-        let scan = baseline!
-        let cadence = profile.cadence ?? .monthly
-        let nextDate = cadence.nextScan(after: scan.date)
-        let daysUntil = max(0, Calendar.current.dateComponents([.day], from: .now, to: nextDate).day ?? 0)
-        let isPastDue = nextDate < .now
+    private func nextScanCard(_ schedule: ScanSchedule) -> some View {
+        let days = schedule.daysUntilDue()
+        let isOverdue = days < 0
+        let isDue = days <= 0
+        let dueDay = schedule.due.formatted(date: .abbreviated, time: .omitted)
+        let title = isOverdue ? "Scan overdue" : days == 0 ? "Scan due today" : "Next scan"
+        let detail = isOverdue
+            ? "Your \(schedule.cadence.title.lowercased()) scan was due \(dueDay)."
+            : days == 0
+                ? "Take it in the same light as last time."
+                : "\(dueDay) · \(schedule.cadence.title)"
 
         return Button {
-            showsScan = true
+            main.startScan(isPlus: store.isPlus)
         } label: {
             HStack(spacing: 16) {
                 ZStack {
-                    Circle()
-                        .fill(isPastDue ? Theme.gold.opacity(0.15) : Theme.brand.opacity(0.12))
-                        .frame(width: 52, height: 52)
-                    if isPastDue {
-                        Image(systemName: "exclamationmark")
-                            .font(.system(size: 20, weight: .bold))
+                    ProgressRing(
+                        value: schedule.elapsed(),
+                        lineWidth: 5,
+                        color: isDue ? Theme.gold : Theme.brand
+                    )
+                    if isDue {
+                        Image(systemName: "camera.viewfinder")
+                            .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(Theme.gold)
                     } else {
-                        Text("\(daysUntil)")
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.brand)
+                        VStack(spacing: -2) {
+                            Text("\(days)")
+                                .font(.system(size: 20, weight: .bold, design: .rounded))
+                                .foregroundStyle(Theme.ink)
+                            Text(days == 1 ? "day" : "days")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Theme.inkSecondary)
+                        }
                     }
                 }
+                .frame(width: 60, height: 60)
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(isPastDue ? "Scan overdue" : "Next scan")
+                    Text(title)
                         .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.ink)
-                    Text(isPastDue
-                        ? "Your \(cadence.title.lowercased()) scan was due \(nextDate.formatted(date: .abbreviated, time: .omitted))."
-                        : daysUntil == 0
-                            ? "Due today. Tap to scan."
-                            : "\(daysUntil) day\(daysUntil == 1 ? "" : "s") until your \(cadence.title.lowercased()) check-in.")
+                    Text(detail)
                         .font(.subheadline)
                         .foregroundStyle(Theme.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -235,377 +228,305 @@ struct HomeView: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.inkTertiary)
+                    .accessibilityHidden(true)
             }
             .card(padding: 16)
         }
         .buttonStyle(PressScaleStyle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Opens the scanner")
     }
 
-    // MARK: - Focus Zones
+    // MARK: - Stats
+
+    private var statsRow: some View {
+        let daily = profile.dailyTreatments
+        let tracked = main.baseline.map { Journey(start: $0.date, span: nil).day() } ?? 0
+        return HStack(spacing: 10) {
+            StatTile(icon: "camera.viewfinder", value: "\(main.scans.count)", label: main.scans.count == 1 ? "Scan" : "Scans")
+            StatTile(icon: "calendar", value: "\(tracked)", label: tracked == 1 ? "Day tracked" : "Days tracked")
+            if daily.isEmpty {
+                StatTile(
+                    icon: "scope",
+                    value: profile.tracksWholeScalp ? "All" : "\(profile.zones.count)",
+                    label: "Focus zones"
+                )
+            } else {
+                let streak = routine.log.streak(daily: daily)
+                StatTile(icon: "flame", value: "\(streak)", label: "Day streak")
+            }
+        }
+    }
+
+    // MARK: - Today
+
+    private var todaySection: some View {
+        let daily = profile.dailyTreatments
+        let done = routine.log.done(on: .now)
+        let count = daily.filter(done.contains).count
+        return VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(title: "Today", icon: "checklist", link: "Routine") {
+                main.tab = .routine
+            }
+            if daily.isEmpty {
+                Button {
+                    main.tab = .routine
+                } label: {
+                    HStack(spacing: 14) {
+                        SymbolBadge(symbol: "leaf", size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(profile.activeTreatments.isEmpty ? "No routine yet" : "Nothing to tick off daily")
+                                .font(.system(.body, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                            Text(profile.activeTreatments.isEmpty
+                                ? "Add what you use and tick it off here each day."
+                                : "Log your treatments on the days you do them.")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.inkSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.inkTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .card(padding: 16)
+                }
+                .buttonStyle(PressScaleStyle())
+            } else {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(Date.now.formatted(.dateTime.weekday(.wide).month().day()))
+                            .font(.system(.subheadline, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                        Spacer()
+                        Text("\(count) of \(daily.count) done")
+                            .font(.system(.footnote, weight: .semibold))
+                            .foregroundStyle(count == daily.count ? Theme.brand : Theme.inkSecondary)
+                            .contentTransition(.numericText())
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 10)
+
+                    ForEach(daily) { treatment in
+                        RowDivider(inset: 16)
+                        RoutineRow(treatment: treatment, isDone: done.contains(treatment)) {
+                            routine.toggle(treatment)
+                        }
+                    }
+                }
+                .card(padding: 0)
+                .animation(.snappy(duration: 0.22), value: count)
+                .sensoryFeedback(.selection, trigger: count)
+            }
+        }
+    }
+
+    // MARK: - Journey
+
+    private func journeySection(_ journey: Journey) -> some View {
+        let day = journey.day()
+        return VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(title: "Your journey", icon: "flag.checkered")
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Day \(day)")
+                        .font(.serif(.title))
+                        .foregroundStyle(Theme.ink)
+                    Spacer()
+                    if let goal = profile.goal {
+                        Text(goal.title)
+                            .font(.system(.footnote, weight: .medium))
+                            .foregroundStyle(Theme.inkSecondary)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+                if let progress = journey.progress(), let end = journey.end, let span = profile.trackingSpan {
+                    ProgressBar(value: progress)
+                        .padding(.top, 14)
+                    HStack {
+                        Text("Since \(journey.start.formatted(date: .abbreviated, time: .omitted))")
+                        Spacer()
+                        Text("\(span.title) · \(end.formatted(date: .abbreviated, time: .omitted))")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkSecondary)
+                    .padding(.top, 8)
+                } else {
+                    Text("Tracking since \(journey.start.formatted(date: .abbreviated, time: .omitted)), for as long as it takes.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                }
+            }
+            .card(padding: 18)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: - Focus zones
 
     private var focusZonesSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Focus zones", icon: "scope")
+            SectionHeader(title: "Focus zones", icon: "scope", link: "Edit") {
+                main.tab = .profile
+            }
             HStack(spacing: 14) {
                 ScalpMapView(
                     selected: profile.focusZones,
-                    showsLabels: true,
-                    zoneFill: Theme.surface,
+                    showsLabels: false,
+                    zoneFill: Theme.surfaceAlt,
                     gapColor: Theme.surface
                 )
-                .frame(width: 120)
+                .frame(width: 104)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(ScalpZone.allCases.filter { profile.focusZones.contains($0) }) { zone in
-                        HStack(spacing: 8) {
-                            Circle()
-                                .fill(Theme.brand)
-                                .frame(width: 6, height: 6)
-                            Text(zone.title)
-                                .font(.system(.subheadline, weight: .medium))
-                                .foregroundStyle(Theme.ink)
-                        }
-                    }
                     if profile.tracksWholeScalp {
-                        Text("Tracking your entire scalp")
-                            .font(.footnote)
+                        Text("Your whole scalp")
+                            .font(.system(.body, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                        Text("Every zone is tracked evenly.")
+                            .font(.subheadline)
                             .foregroundStyle(Theme.inkSecondary)
+                    } else {
+                        ForEach(ScalpZone.allCases.filter { profile.zones.contains($0) }) { zone in
+                            HStack(spacing: 8) {
+                                Circle()
+                                    .fill(Theme.brand)
+                                    .frame(width: 6, height: 6)
+                                Text(zone.title)
+                                    .font(.system(.subheadline, weight: .medium))
+                                    .foregroundStyle(Theme.ink)
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .card(padding: 16)
+            .accessibilityElement(children: .combine)
         }
     }
 
-    // MARK: - Treatments
+    // MARK: - Plus
 
-    private var treatmentsSection: some View {
-        let active = Treatment.allCases.filter { profile.treatments.contains($0) && $0 != .nothing }
-        return VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Your routine", icon: "leaf")
-            VStack(spacing: 0) {
-                ForEach(Array(active.enumerated()), id: \.element) { index, treatment in
-                    if index > 0 {
-                        Rectangle()
-                            .fill(Theme.stroke)
-                            .frame(height: 1)
-                            .padding(.leading, 50)
-                    }
-                    TreatmentRow(treatment: treatment)
-                }
-            }
-            .card(padding: 0)
-        }
-    }
-
-    // MARK: - Insights
-
-    private var insightsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Your plan", icon: "lightbulb")
-            VStack(spacing: 10) {
-                if let goal = profile.goal {
-                    InsightRow(icon: "target", text: goal.title)
-                }
-                if let cadence = profile.cadence {
-                    InsightRow(icon: "calendar", text: "\(cadence.title) scans")
-                }
-                if let span = profile.trackingSpan {
-                    InsightRow(icon: "timer", text: "Tracking for \(span.title.lowercased())")
-                }
-                if let hair = profile.hairSummary {
-                    InsightRow(icon: "comb", text: hair)
-                }
-                if let duration = profile.duration {
-                    InsightRow(icon: "clock.arrow.trianglehead.counterclockwise.rotate.90", text: "Started \(duration.title.lowercased())")
-                }
-            }
-            .card(padding: 16)
-        }
-    }
-
-    // MARK: - Plus Card
-
-    @ViewBuilder
     private var plusCard: some View {
-        if store.isPlus {
-            Button {
-                showsManageSubscription = true
-            } label: {
-                HStack(spacing: 14) {
+        Button {
+            main.showsPaywall = true
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 10) {
                     LogoMark(color: Theme.gold)
-                        .frame(width: 24, height: 24)
-                        .frame(width: 44, height: 44)
-                        .background(Theme.gold.opacity(0.13), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Recrown Plus")
-                            .font(.system(.body, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
-                        Text("Active. Tap to manage your subscription.")
+                        .frame(width: 28, height: 28)
+                    Text("Recrown Plus")
+                        .font(.serif(.title3))
+                        .foregroundStyle(Theme.ink)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.inkTertiary)
+                        .accessibilityHidden(true)
+                }
+                Text("Scan on your rhythm and compare every scan against your baseline.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+            }
+            .padding(20)
+            .background {
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Theme.gold.opacity(0.08), Theme.gold.opacity(0.02)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .strokeBorder(Theme.gold.opacity(0.25), lineWidth: 1)
+            }
+        }
+        .buttonStyle(PressScaleStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+// MARK: - Shared rows
+
+/// The person's initial on a round evergreen backing.
+struct Avatar: View {
+    let name: String
+    var size: CGFloat = 44
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Theme.selectedFill)
+            Circle()
+                .strokeBorder(Theme.brand.opacity(0.25), lineWidth: 1)
+            if let initial = name.first {
+                Text(String(initial).uppercased())
+                    .font(.system(size: size * 0.42, weight: .semibold, design: .serif))
+                    .foregroundStyle(Theme.brand)
+            } else {
+                Image(systemName: "person.fill")
+                    .font(.system(size: size * 0.4))
+                    .foregroundStyle(Theme.brand)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A treatment with a circle to tick it off.
+struct RoutineRow: View {
+    let treatment: Treatment
+    let isDone: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                SymbolBadge(symbol: treatment.symbol)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(treatment.shortTitle)
+                        .font(.system(.body, weight: .medium))
+                        .foregroundStyle(Theme.ink)
+                        .strikethrough(isDone, color: Theme.inkTertiary)
+                    if let subtitle = treatment.subtitle {
+                        Text(subtitle)
                             .font(.footnote)
                             .foregroundStyle(Theme.inkSecondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Theme.brand)
                 }
-                .card(padding: 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                CheckCircle(isOn: isDone)
             }
-            .buttonStyle(PressScaleStyle())
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-        } else {
-            Button {
-                showsPaywall = true
-            } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 10) {
-                        LogoMark(color: Theme.gold)
-                            .frame(width: 28, height: 28)
-                        Text("Recrown Plus")
-                            .font(.serif(.title3))
-                            .foregroundStyle(Theme.ink)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.inkTertiary)
-                    }
-                    Text("Unlimited scans, comparisons, and trends. Track your progress over time.")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-
-                    HStack(spacing: 16) {
-                        PlusFeature(icon: "camera.viewfinder", text: "Unlimited scans")
-                        PlusFeature(icon: "arrow.left.arrow.right", text: "Comparisons")
-                        PlusFeature(icon: "chart.line.uptrend.xyaxis", text: "Trends")
-                    }
-                    .padding(.top, 14)
-                }
-                .padding(20)
-                .background {
-                    RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Theme.gold.opacity(0.08), Theme.gold.opacity(0.02)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-                .overlay {
-                    RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                        .strokeBorder(Theme.gold.opacity(0.25), lineWidth: 1)
-                }
-            }
-            .buttonStyle(PressScaleStyle())
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
-    }
-}
-
-// MARK: - Supporting Views
-
-private struct PlusBadge: View {
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 12))
-            Text("Plus")
-                .font(.system(.caption, weight: .bold))
-        }
-        .foregroundStyle(Theme.brand)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Theme.brand.opacity(0.1), in: Capsule())
-    }
-}
-
-private struct StatTile: View {
-    let icon: String
-    let value: String
-    let label: String
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.brand)
-            Text(value)
-                .font(.system(.title3, design: .rounded, weight: .bold))
-                .foregroundStyle(Theme.ink)
-            Text(label)
-                .font(.system(.caption2, weight: .medium))
-                .foregroundStyle(Theme.inkSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Theme.stroke, lineWidth: 1)
-        }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct SectionHeader: View {
-    let title: String
-    let icon: String
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.brand)
-            Text(title)
-                .font(.system(.subheadline, weight: .bold))
-                .foregroundStyle(Theme.inkSecondary)
-                .textCase(.uppercase)
-                .tracking(1)
-        }
-    }
-}
-
-private struct TreatmentRow: View {
-    let treatment: Treatment
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.brand)
-                .frame(width: 32, height: 32)
-                .background(Theme.selectedFill, in: Circle())
-            VStack(alignment: .leading, spacing: 1) {
-                Text(treatment.shortTitle)
-                    .font(.system(.body, weight: .medium))
-                    .foregroundStyle(Theme.ink)
-                if let subtitle = treatment.subtitle {
-                    Text(subtitle)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.inkSecondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var icon: String {
-        switch treatment {
-        case .minoxidil: "drop"
-        case .finasteride, .spironolactone: "pills"
-        case .supplements: "leaf"
-        case .medicatedShampoo: "bubbles.and.sparkles"
-        case .microneedling: "wand.and.rays"
-        case .lightTherapy: "light.max"
-        case .inClinic: "cross.case"
-        case .transplant: "scissors"
-        case .nothing: "minus"
-        }
-    }
-}
-
-private struct InsightRow: View {
-    let icon: String
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.brand)
-                .frame(width: 24)
-            Text(text)
-                .font(.system(.subheadline, weight: .medium))
-                .foregroundStyle(Theme.ink)
-            Spacer()
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct PlusFeature: View {
-    let icon: String
-    let text: String
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Theme.gold)
-            Text(text)
-                .font(.system(.caption2, weight: .semibold))
-                .foregroundStyle(Theme.inkSecondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-/// The photos of a scan, side by side.
-private struct ScanStrip: View {
-    let scan: Scan
-
-    @State private var images: [ScanAngle: UIImage] = [:]
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(scan.photos, id: \.angle) { photo in
-                let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-                Theme.surface
-                    .aspectRatio(0.75, contentMode: .fit)
-                    .overlay {
-                        if let image = images[photo.angle] {
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFill()
-                        }
-                    }
-                    .clipShape(shape)
-                    .overlay {
-                        shape.strokeBorder(Theme.stroke, lineWidth: 1)
-                    }
-                    .accessibilityLabel("\(photo.angle.title) view")
-            }
-        }
-        .task(id: scan.id) {
-            let scan = scan
-            images = await Task.detached(priority: .userInitiated) {
-                var images: [ScanAngle: UIImage] = [:]
-                for photo in scan.photos {
-                    images[photo.angle] = ScanStore.shared.image(photo.angle, in: scan, maxPixel: 360)
-                }
-                return images
-            }.value
-        }
-    }
-}
-
-private extension View {
-    func stageCard() -> some View {
-        self
-            .padding(22)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ImmersiveBackdrop()
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .environment(\.colorScheme, .dark)
+        .accessibilityValue(isDone ? "Done" : "Not done")
+        .accessibilityAddTraits(.isButton)
     }
 }
 
 #if DEBUG
 #Preview {
-    HomeView(profile: .sample, onRestartOnboarding: {})
+    HomeView(profile: .sample)
         .environment(Store(mock: .ready))
+        .environment(MainModel())
+        .environment(RoutineStore(defaults: nil))
 }
 #endif

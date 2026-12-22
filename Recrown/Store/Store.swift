@@ -257,6 +257,9 @@ final class Store {
     /// paywall can be looked at where no StoreKit configuration is attached.
     enum MockBehavior: String {
         case ready, noTrial, loading, unavailable
+        /// Plans loaded and Recrown Plus already active, for looking at the app as a
+        /// subscriber sees it.
+        case plus
     }
 
     #if DEBUG
@@ -269,6 +272,10 @@ final class Store {
         case .noTrial:
             plans = PaywallPlan.samples(trial: false)
             loadState = .ready
+        case .plus:
+            plans = PaywallPlan.samples(trial: false)
+            loadState = .ready
+            isPlus = true
         case .loading:
             loadState = .loading
         case .unavailable:
