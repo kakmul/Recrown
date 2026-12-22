@@ -18,10 +18,17 @@ struct BuildingStep: View {
         VStack(spacing: 0) {
             Spacer(minLength: 12)
 
-            // The person's own head, if its model is ready by now.
-            HeadModelView(bleed: 100, file: HeadModelBuilder.shared.ownModel)
-                .frame(maxWidth: .infinity)
-                .frame(maxHeight: 320)
+            // The person's own photo, once there is a scan.
+            if let scan = model.scan {
+                ScanStagePhoto(scan: scan, angle: scan.cover, store: model.scans, isScanning: true)
+                    .frame(maxWidth: .infinity)
+                    .frame(maxHeight: 300)
+                    .padding(.bottom, 12)
+            } else {
+                HeadPicture(bleed: 100)
+                    .frame(maxWidth: .infinity)
+                    .frame(maxHeight: 320)
+            }
 
             Text("\(percent)%")
                 .font(.system(size: 56, weight: .semibold, design: .serif))

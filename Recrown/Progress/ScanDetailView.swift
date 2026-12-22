@@ -1,30 +1,28 @@
 import SwiftUI
 
-/// One scan on the dark stage: its 3D model up top with the scan travelling over it, then
-/// what the scan holds, its photos as they were taken first.
-///
-/// The head is only shown when it is this scan's own model. Nothing is drawn on it that
-/// was not measured: no density map, since Recrown measures none. A scan whose model
-/// isn't there yet gets the card that says where it stands in the head's place.
+/// One scan on the dark stage: one of its photos large up top, all five in a row to pick
+/// from, then what else the scan holds. Nothing is drawn on the photos, since Recrown
+/// measures nothing about the hair.
 struct ScanDetailView: View {
     let scan: Scan
     let profile: UserProfile
-    var builder = HeadModelBuilder.shared
 
     @Environment(MainModel.self) private var main
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsDelete = false
     @State private var compares = false
     @State private var appeared = false
+    /// The view that is shown large.
+    @State private var angle: ScanAngle
+
+    init(scan: Scan, profile: UserProfile) {
+        self.scan = scan
+        self.profile = profile
+        _angle = State(initialValue: scan.cover)
+    }
 
     private var isBaseline: Bool {
         scan.id == main.baseline?.id
-    }
-
-    /// The file of this scan's model, once it has been built.
-    private var model: URL? {
-        if case .ready(let file) = builder.status(of: scan) { return file }
-        return nil
     }
 
     /// Days from the baseline to this scan.
@@ -38,7 +36,9 @@ struct ScanDetailView: View {
             ImmersiveBackdrop()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    hero
+                    ScanStagePhoto(scan: scan, angle: angle, store: main.store)
+                        .frame(height: 380)
+                        .frame(maxWidth: .infinity)
                         .reveal(appeared, delay: 0)
 
                     heading
@@ -63,11 +63,7 @@ struct ScanDetailView: View {
                         .padding(.top, 28)
                         .reveal(appeared, delay: 0.32)
 
-                    Text([
-                        "Your photos are stored on this iPhone.",
-                        builder.disclosure,
-                        "Recrown tracks changes over time. It doesn’t diagnose or treat any condition.",
-                    ].compactMap { $0 }.joined(separator: " "))
+                    Text("\(ScanStore.privacyNote) Recrown tracks changes over time. It doesn’t diagnose or treat any condition.")
                         .font(.caption)
                         .foregroundStyle(Theme.inkTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -114,10 +110,8 @@ struct ScanDetailView: View {
         }
         .environment(\.colorScheme, .dark)
         .darkWindow()
-        .task(id: scan.id) {
-            builder.restore(scan, in: main.store)
-            appeared = true
-        }
+        .onAppear { appeared = true }
+        .sensoryFeedback(.selection, trigger: angle)
         .fullScreenCover(isPresented: $compares) {
             if let baseline = main.baseline {
                 CompareView(
@@ -125,7 +119,7 @@ struct ScanDetailView: View {
                     store: main.store,
                     before: baseline,
                     after: scan,
-                    angle: .top,
+                    angle: angle,
                     title: main.title(of:)
                 ) {
                     compares = false
@@ -142,7 +136,7 @@ struct ScanDetailView: View {
                 dismiss()
             }
         } message: {
-            Text("Its photos and its 3D model are removed from this iPhone. This can’t be undone.")
+            Text("Its photos are removed from this iPhone. This can’t be undone.")
         }
     }
 
@@ -162,32 +156,6 @@ struct ScanDetailView: View {
             .buttonStyle(PressScaleStyle())
             .accessibilityLabel("Close")
             Spacer()
-        }
-    }
-
-    /// The scan's own model on the stage, or the card that says where the model stands.
-    @ViewBuilder
-    private var hero: some View {
-        if let model {
-            HeadModelView(showsHint: true, bleed: 110, file: model)
-                .frame(height: 300)
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .bottom) {
-                    Label(
-                        builder.isSample ? "Sample model for testing" : "Your 3D model",
-                        systemImage: "person.crop.circle.badge.checkmark"
-                    )
-                    .font(.system(.caption, weight: .medium))
-                    .foregroundStyle(Theme.inkSecondary)
-                    // It sits on top of the chest, so it brings its own dark backing.
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(.black.opacity(0.32), in: Capsule())
-                    .allowsHitTesting(false)
-                }
-        } else {
-            ScanModelCard(scan: scan, store: main.store, builder: builder)
-                .padding(.top, 8)
         }
     }
 
@@ -217,7 +185,8 @@ struct ScanDetailView: View {
         return "\(weekday) at \(time), \(days == 1 ? "1 day" : "\(days) days") after your baseline."
     }
 
-    /// The photos in a row that scrolls sideways, running out to the screen's edges.
+    /// The photos in a row that scrolls sideways, running out to the screen's edges. The one
+    /// that is tapped is shown large above.
     private var photos: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(scan.photos.count) photos, as you took them")
@@ -227,25 +196,9 @@ struct ScanDetailView: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(Array(scan.photos.enumerated()), id: \.element.angle) { index, photo in
-                        VStack(alignment: .leading, spacing: 8) {
-                            ScanPhotoView(scan: scan, angle: photo.angle, store: main.store, maxPixel: 800, cornerRadius: 16)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(photo.angle.title)
-                                    .font(.system(.subheadline, weight: .semibold))
-                                    .foregroundStyle(Theme.ink)
-                                if let issue = photo.quality?.issue {
-                                    Text(issue.title)
-                                        .font(.footnote)
-                                        .foregroundStyle(Theme.gold)
-                                } else {
-                                    Text(photo.angle.shows)
-                                        .font(.footnote)
-                                        .foregroundStyle(Theme.inkSecondary)
-                                }
-                            }
+                        PhotoChoice(scan: scan, photo: photo, store: main.store, isSelected: photo.angle == angle) {
+                            angle = photo.angle
                         }
-                        .frame(width: 168)
-                        .accessibilityElement(children: .combine)
                         .reveal(appeared, delay: 0.12 + Double(index) * 0.04)
                     }
                 }
@@ -270,9 +223,6 @@ struct ScanDetailView: View {
         return VStack(alignment: .leading, spacing: 20) {
             Fact(symbol: "checkmark.seal", title: "Photo check", detail: check)
             Fact(symbol: "scope", title: "Focus zones", detail: profile.focusZonesSummary)
-            if let modelNote {
-                Fact(symbol: "cube.transparent", title: "3D model", detail: modelNote)
-            }
             if scan.id == main.latest?.id {
                 Fact(
                     symbol: "arrow.clockwise",
@@ -282,17 +232,48 @@ struct ScanDetailView: View {
             }
         }
     }
+}
 
-    /// What this scan's model was built from. Missing while there is no model.
-    private var modelNote: String? {
-        guard model != nil else { return nil }
-        if builder.isSample {
-            return "A sample model for testing. It was not built from your photos."
+/// One photo in the row, with its name and what the photo check made of it.
+private struct PhotoChoice: View {
+    let scan: Scan
+    let photo: ScanPhoto
+    let store: ScanStore
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                ScanPhotoView(scan: scan, angle: photo.angle, store: store, maxPixel: 500, cornerRadius: 14)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Theme.gold, lineWidth: 2)
+                            .opacity(isSelected ? 1 : 0)
+                    }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(photo.angle.title)
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                    if let issue = photo.quality?.issue {
+                        Text(issue.title)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.gold)
+                    } else {
+                        Text(photo.angle.shows)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.inkSecondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+            }
         }
-        let wasDrawn = FileManager.default.fileExists(atPath: main.store.portraitURL(.front, for: scan).path)
-        return wasDrawn
-            ? "Built from portraits OpenAI drew from your photos, so details can differ from you. Drag to turn it, pinch to zoom."
-            : "Built from your photos. Drag to turn it, pinch to zoom."
+        .buttonStyle(PressScaleStyle())
+        .frame(width: 116)
+        .animation(.snappy(duration: 0.2), value: isSelected)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityHint("Shows this photo large")
     }
 }
 

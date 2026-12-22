@@ -181,7 +181,7 @@ struct ProfileView: View {
         .confirmationDialog("Delete all your data?", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete everything", role: .destructive, action: onStartOver)
         } message: {
-            Text("Your scans, 3D models, plan and routine log are removed from this iPhone, and Recrown starts over. This can’t be undone. A subscription isn’t cancelled by this.")
+            Text("Your scans, plan and routine log are removed from this iPhone, and Recrown starts over. This can’t be undone. A subscription isn’t cancelled by this.")
         }
         .alert(item: $notice) { notice in
             if notice.offersSettings, let url = URL(string: UIApplication.openSettingsURLString) {
@@ -248,14 +248,8 @@ struct ProfileView: View {
         return "On the day your next scan is due: \(due.formatted(date: .abbreviated, time: .omitted))."
     }
 
-    /// Where the person's data is, said in full. What is sent away to build a 3D model is
-    /// taken from the builder, which knows what this build does.
-    private var dataNote: String {
-        [
-            "Your photos, plan and routine log are stored on this iPhone, and there’s no account.",
-            HeadModelBuilder.shared.disclosure,
-        ].compactMap { $0 }.joined(separator: " ")
-    }
+    /// Where the person's data is, said in full.
+    private let dataNote = "Your photos, plan and routine log are stored on this iPhone. Recrown doesn’t upload them, and there’s no account."
 
     private static var version: String {
         let info = Bundle.main.infoDictionary

@@ -124,16 +124,11 @@ struct RootView: View {
                 .transition(.opacity)
             }
         }
+        #if DEBUG
         .task {
-            // The baseline's 3D model, if it has one, is the head the screens show from the
-            // first one on. A launch sent to a sample screen keeps the sample.
-            if hasOnboarded, DebugOptions.screen != "summary", let scan = ScanStore.shared.baseline {
-                HeadModelBuilder.shared.restore(scan)
-            }
-            #if DEBUG
             await DebugShots.takeIfAsked()
-            #endif
         }
+        #endif
     }
 
     @ViewBuilder
@@ -219,7 +214,6 @@ struct RootView: View {
 
     /// Clears everything the app keeps on this phone and shows the onboarding again.
     private func restartOnboarding() {
-        HeadModelBuilder.shared.reset()
         ScanStore.shared.clear()
         ProfileStore.clear()
         RoutineStore.clearSaved()
@@ -248,12 +242,8 @@ struct RootView: View {
 /// - `-mockStore ready` (or `noTrial`, `loading`, `unavailable`) replaces the App Store
 ///   with stand-in plans, for looking at the paywall without a StoreKit configuration.
 ///   `-mockStore plus` has Recrown Plus already active.
-/// - `-mockModel ready` (or `fail`) replaces the 3D model service with a stand-in that sends
-///   nothing anywhere and hands back the head that ships with the app. The simulator runs
-///   that way by itself; `-mockModel real` there asks for the real services.
-/// - `-debugModel /path/to/model.usdz` shows that file as the person's own 3D model.
-/// - `-debugShots YES` draws the head the screens show into pictures under
-///   `Library/Caches/shots`, for looking at a model without the phone's screen.
+/// - `-debugShots YES` writes a picture of the screen to `Library/Caches/shots`, for looking
+///   at a page without the phone's screen.
 enum DebugOptions {
     static var startStep: OnboardingStep {
         #if DEBUG
@@ -298,11 +288,6 @@ enum DebugOptions {
     #if DEBUG
     /// The sample scan behind `-debugScreen summary`, made once.
     static let sampleScan = ScanSamples.storedScan()
-
-    /// True when the app was asked to show sample scans in place of the person's own.
-    static var usesSampleScans: Bool {
-        UserDefaults.standard.integer(forKey: "debugScans") > 0
-    }
 
     /// The sample scans and routine log behind `-debugScans`, made once.
     static let sampleLibrary: (store: ScanStore, routine: RoutineLog)? = {

@@ -106,7 +106,7 @@ struct OnboardingFlowView: View {
         case .mindshare: MindshareStep(model: model)
         case .goal: GoalStep(model: model)
         case .trackingSpan: TrackingSpanStep(model: model)
-        case .scanExplainer: ScanExplainerStep(scan: model.scan)
+        case .scanExplainer: ScanExplainerStep(scan: model.scan, store: model.scans)
         case .cadence: CadenceStep(model: model)
         case .reminders: RemindersStep(model: model)
         case .building: BuildingStep(model: model)

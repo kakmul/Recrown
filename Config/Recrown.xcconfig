@@ -1,21 +1,3 @@
 // Build settings for the Recrown app, in every configuration.
-
-// The Tripo API key the app builds 3D models with. Empty means the app builds none. Set it
-// in Secrets.xcconfig, next to this file, which is kept out of version control.
-TRIPO_API_KEY =
-
-// The OpenAI API key the app tidies a scan's photos with, into the one portrait the model
-// is built from. Empty means Tripo gets the front photo as it was taken. With this key
-// and no Tripo key the app stops at the portrait. Set it in Secrets.xcconfig too.
-OPENAI_API_KEY =
-
-// Recrown's own server, which passes a scan's pictures on to both services and keeps the
-// keys. Only the host name: two slashes would start a comment here. A build without the keys
-// above, and every release build, uses this server.
-SCAN_SERVICE_HOST = recrown-five.vercel.app
-
-#include? "Secrets.xcconfig"
-
-// A release build never carries the keys, whatever Secrets.xcconfig says.
-TRIPO_API_KEY[config=Release] =
-OPENAI_API_KEY[config=Release] =
+//
+// There are no keys here: the app sends no photo anywhere and calls no paid service.

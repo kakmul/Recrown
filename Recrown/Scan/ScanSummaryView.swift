@@ -1,38 +1,12 @@
 import SwiftUI
 
-/// Which pictures the summary of a scan shows.
-nonisolated enum SummaryPictures: Equatable {
-    /// The portraits drawn from the photos, and not the photos themselves.
-    case portraits([ScanAngle])
-    /// The photos as they were taken: this build draws nothing from them.
-    case photos
-    /// No row of pictures: the model card already shows the one portrait there is.
-    case none
-
-    static func shown(tidiesPhotos: Bool, buildsModel: Bool) -> SummaryPictures {
-        guard tidiesPhotos else { return .photos }
-        return buildsModel ? .portraits(ScanAngle.drawnViews) : .none
-    }
-
-    /// The portraits that get a tile. While they are being drawn, or before the phone has
-    /// been looked through for them, each one that is asked for has its place. After
-    /// that, only the ones that were drawn do: a view the picture service turned down
-    /// leaves no empty tile behind.
-    static func tiles(of views: [ScanAngle], drawn: Set<ScanAngle>, isDrawing: Bool, hasLooked: Bool) -> [ScanAngle] {
-        isDrawing || !hasLooked ? views : views.filter(drawn.contains)
-    }
-}
-
 /// What a finished scan holds, shown once it has been saved. Everything on it is something
-/// the scan really contains: the portraits drawn from its photos (said to be drawn, since
-/// they are not photos), the 3D model built from them, when the photos were taken, what
-/// the photo check found and when the next scan is due. It makes no claim about the hair
-/// itself.
+/// the scan really contains: its photos as they were taken, when that was, what the photo
+/// check found and when the next scan is due. It makes no claim about the hair itself.
 struct ScanSummaryView: View {
     let scan: Scan
     var profile: UserProfile?
     var store = ScanStore.shared
-    var builder = HeadModelBuilder.shared
     var primaryTitle = "Continue"
     /// Debug builds only: starts the onboarding over. It is here as well as on Home
     /// because someone who hasn't subscribed never reaches Home.
@@ -40,11 +14,26 @@ struct ScanSummaryView: View {
     var onContinue: () -> Void
 
     @State private var images: [ScanAngle: UIImage] = [:]
-    /// The portraits drawn for this scan so far.
-    @State private var portraits: [ScanAngle: UIImage] = [:]
-    /// True once the phone has been looked through for the portraits.
-    @State private var hasLooked = false
+    /// The view that is shown large.
+    @State private var angle: ScanAngle
     @State private var appeared = false
+
+    init(
+        scan: Scan,
+        profile: UserProfile? = nil,
+        store: ScanStore = .shared,
+        primaryTitle: String = "Continue",
+        onRestartOnboarding: (() -> Void)? = nil,
+        onContinue: @escaping () -> Void
+    ) {
+        self.scan = scan
+        self.profile = profile
+        self.store = store
+        self.primaryTitle = primaryTitle
+        self.onRestartOnboarding = onRestartOnboarding
+        self.onContinue = onContinue
+        _angle = State(initialValue: scan.cover)
+    }
 
     var body: some View {
         ZStack {
@@ -52,19 +41,17 @@ struct ScanSummaryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     heading
-                    ScanModelCard(scan: scan, store: store, builder: builder)
+                    ScanStagePhoto(scan: scan, angle: angle, store: store)
+                        .frame(height: 340)
+                        .frame(maxWidth: .infinity)
                         .padding(.top, 24)
                         .reveal(appeared, delay: 0.06)
-                    pictures
-                        .padding(.top, 12)
+                    photoRow
+                        .padding(.top, 16)
                     facts
-                        .padding(.top, 12)
+                        .padding(.top, 16)
                         .reveal(appeared, delay: 0.3)
-                    Text([
-                        "Your photos are stored on this iPhone.",
-                        builder.disclosure,
-                        "Recrown tracks changes over time. It doesn’t diagnose or treat any condition.",
-                    ].compactMap { $0 }.joined(separator: " "))
+                    Text("\(ScanStore.privacyNote) Recrown tracks changes over time. It doesn’t diagnose or treat any condition.")
                         .font(.caption)
                         .foregroundStyle(Theme.inkTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -94,48 +81,10 @@ struct ScanSummaryView: View {
         .darkWindow()
         .sensoryFeedback(.success, trigger: appeared) { _, isShown in isShown }
         .task {
-            if shown == .photos {
-                images = await Self.loadImages(of: scan, from: store)
-            }
+            images = await Self.loadImages(of: scan, from: store)
             appeared = true
         }
-        .task(id: stage) {
-            // The portraits are looked for again whenever the build moves on, since that is
-            // when new ones have been drawn.
-            guard case .portraits = shown else { return }
-            portraits = await Self.loadPortraits(of: scan, from: store)
-            hasLooked = true
-        }
-    }
-
-    /// Which pictures this build shows for a scan.
-    private var shown: SummaryPictures {
-        SummaryPictures.shown(tidiesPhotos: builder.tidiesPhotos, buildsModel: builder.isAvailable)
-    }
-
-    private var isDrawing: Bool {
-        builder.status(of: scan) == .tidying
-    }
-
-    /// How far the scan's model has got, leaving out the progress of the build itself.
-    private var stage: Int {
-        switch builder.status(of: scan) {
-        case .none: 0
-        case .tidying: 1
-        case .building: 2
-        case .ready: 3
-        case .failed: 4
-        }
-    }
-
-    private static func loadPortraits(of scan: Scan, from store: ScanStore) async -> [ScanAngle: UIImage] {
-        await Task.detached(priority: .userInitiated) {
-            var images: [ScanAngle: UIImage] = [:]
-            for portrait in store.portraits(of: scan, maxPixel: 700) {
-                images[portrait.view] = portrait.image
-            }
-            return images
-        }.value
+        .sensoryFeedback(.selection, trigger: angle)
     }
 
     private static func loadImages(of scan: Scan, from store: ScanStore) async -> [ScanAngle: UIImage] {
@@ -169,60 +118,20 @@ struct ScanSummaryView: View {
         .reveal(appeared, delay: 0)
     }
 
-    @ViewBuilder private var pictures: some View {
-        switch shown {
-        case .portraits(let views):
-            let tiles = SummaryPictures.tiles(
-                of: views,
-                drawn: Set(portraits.keys),
-                isDrawing: isDrawing,
-                hasLooked: hasLooked
-            )
-            if !tiles.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    portraitRow(tiles)
-                    Text(portraits.isEmpty
-                        ? "OpenAI is drawing these from your photos."
-                        : "OpenAI drew these from your photos, so details can differ from you.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .reveal(appeared, delay: 0.3)
-                }
-            }
-        case .photos:
-            photoRow
-        case .none:
-            EmptyView()
-        }
-    }
-
-    /// The drawn portraits in a row that scrolls sideways, running out to the screen's
-    /// edges. The photos they were drawn from are not shown.
-    private func portraitRow(_ views: [ScanAngle]) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 10) {
-                ForEach(Array(views.enumerated()), id: \.element) { index, view in
-                    PortraitTile(view: view, image: portraits[view])
-                        .frame(width: 132)
-                        .reveal(appeared, delay: 0.1 + Double(index) * 0.05)
-                }
-            }
-            .padding(.horizontal, Theme.screenPadding)
-        }
-        .scrollIndicators(.hidden)
-        .padding(.horizontal, -Theme.screenPadding)
-    }
-
-    /// The photos in a row that scrolls sideways, running out to the screen's edges. Only
-    /// a build that draws no portraits shows them.
+    /// The photos in a row that scrolls sideways, running out to the screen's edges. The one
+    /// that is tapped is shown large above.
     private var photoRow: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 10) {
                 ForEach(Array(scan.photos.enumerated()), id: \.element.angle) { index, photo in
-                    PhotoTile(photo: photo, image: images[photo.angle])
-                        .frame(width: 132)
-                        .reveal(appeared, delay: 0.1 + Double(index) * 0.05)
+                    Button {
+                        angle = photo.angle
+                    } label: {
+                        PhotoTile(photo: photo, image: images[photo.angle], isSelected: photo.angle == angle)
+                    }
+                    .buttonStyle(PressScaleStyle())
+                    .frame(width: 116)
+                    .reveal(appeared, delay: 0.1 + Double(index) * 0.05)
                 }
             }
             .padding(.horizontal, Theme.screenPadding)
@@ -304,62 +213,11 @@ struct ScanSummaryView: View {
     }
 }
 
-/// One of the portraits drawn for the scan, or the place it will take while it is drawn.
-private struct PortraitTile: View {
-    let view: ScanAngle
-    let image: UIImage?
-
-    private let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-
-    private var name: String {
-        switch view {
-        case .front, .top: "Portrait of your head from the front, drawn from your photos"
-        case .left: "Portrait of the left side of your head, drawn from your photos"
-        case .right: "Portrait of the right side of your head, drawn from your photos"
-        case .back: "Portrait of the back of your head, drawn from your photos"
-        }
-    }
-
-    var body: some View {
-        // The portraits are two wide by three tall, and so is the tile: nothing is cut off.
-        Theme.surface
-            .aspectRatio(2.0 / 3.0, contentMode: .fit)
-            .overlay {
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .transition(.opacity)
-                } else {
-                    ProgressView()
-                        .tint(Theme.gold)
-                }
-            }
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 64)
-            }
-            .overlay(alignment: .bottomLeading) {
-                Text(view.title)
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(12)
-            }
-            .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(Theme.stroke, lineWidth: 1)
-            }
-            .animation(.smooth(duration: 0.3), value: image != nil)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(name)
-            .accessibilityValue(image == nil ? "Being drawn" : "")
-    }
-}
-
 /// One view of the scan: its photo, its name and what the photo check made of it.
 private struct PhotoTile: View {
     let photo: ScanPhoto
     let image: UIImage?
+    let isSelected: Bool
 
     private let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
@@ -402,12 +260,15 @@ private struct PhotoTile: View {
             }
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(Theme.stroke, lineWidth: 1)
+                shape.strokeBorder(isSelected ? Theme.gold : Theme.stroke, lineWidth: isSelected ? 2 : 1)
             }
             .animation(.smooth(duration: 0.3), value: image != nil)
+            .animation(.snappy(duration: 0.2), value: isSelected)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(photo.angle.title) view")
             .accessibilityValue(issue.map { "\($0.title). \($0.advice)" } ?? "Light and focus look fine")
+            .accessibilityHint("Shows this photo large")
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

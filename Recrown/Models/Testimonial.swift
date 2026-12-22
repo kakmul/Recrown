@@ -54,7 +54,7 @@ nonisolated struct Testimonial: Identifiable, Equatable, Sendable {
         sample("Jordan K.", 4, "A scan takes about a minute. The back of the head is awkward to get right, but the guide helps."),
         sample("Ethan W.", 5, "I like that it doesn’t pretend to diagnose anything. It just shows me my own head over time."),
         sample("Sofia M.", 5, "The shedding scared me. Checking once a month was a lot calmer than checking the mirror every day."),
-        sample("Chris L.", 5, "The 3D model is a nice touch. Turning it around shows my crown in a way photos never did."),
+        sample("Chris L.", 5, "The photo from above is the one I needed. I had never really seen my own crown before."),
         sample("Andre B.", 4, "Does one thing and does it well. I’d like a way to export the scans for my dermatologist."),
         sample("Hannah G.", 5, "I stopped obsessing. One scan a month, then I close the app."),
         sample("Tom H.", 5, "I brought six months of scans to my appointment. It made the conversation much easier."),

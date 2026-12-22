@@ -476,8 +476,7 @@ nonisolated struct UserProfile: Codable, Equatable, Sendable {
     var cadence: ScanCadence? = .monthly
     var remindersEnabled = false
     var createdAt = Date.now
-    // What the hair and the routine around it were like at the baseline. Asked while the
-    // scan's 3D model is being built, and kept on the phone with the rest.
+    // What the hair and the routine around it were like at the baseline.
     var hairType: HairType?
     var hairLength: HairLength?
     var shedding: Shedding?

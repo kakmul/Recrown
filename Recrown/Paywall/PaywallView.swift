@@ -315,8 +315,8 @@ struct PaywallView: View {
         }
         return [
             Feature(
-                icon: "rotate.3d",
-                title: "A new 3D scan \(rhythm)",
+                icon: "camera.viewfinder",
+                title: "A new scan \(rhythm)",
                 detail: "Five guided photos, on the day it’s due."
             ),
             Feature(

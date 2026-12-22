@@ -1,21 +1,15 @@
 import SwiftUI
 
-/// The same head at two scans, side by side: thin on top as it was scanned, and filled in
-/// the way a later scan could look. Turning or zooming either head moves both.
-///
-/// The second head is an illustration, not anyone's result, and the note above says so.
-/// Once the person's own 3D model is there the two heads are theirs. The density map on
-/// them is still the sample's, under the same note.
+/// The example head at two scans, side by side: thin on top, and filled in the way a later
+/// scan could look. It is an illustration, not anyone's result, and the note above says so.
 struct HeadComparisonView: View {
     /// Points below the frame the heads may spill into.
     var bleed: CGFloat = 0
 
-    @State private var link = HeadTurnLink()
-
     var body: some View {
         HStack(spacing: 0) {
             scan(.thinning, title: "Month 1", color: Theme.gold)
-            scan(.regrown, title: "Month 6", color: Theme.brand)
+            scan(.fuller, title: "Month 6", color: Theme.brand)
         }
         .overlay(alignment: .top) {
             Text("Illustration only, not a real result.")
@@ -26,7 +20,7 @@ struct HeadComparisonView: View {
     }
 
     private func scan(_ look: HeadLook, title: String, color: Color) -> some View {
-        HeadModelView(look: look, bleed: bleed, link: link, file: HeadModelBuilder.shared.ownModel)
+        HeadPicture(look: look, bleed: bleed)
             .overlay(alignment: .bottom) {
                 HStack(spacing: 6) {
                     Circle()

@@ -4,12 +4,9 @@ import Foundation
 nonisolated enum OnboardingStep: Int, CaseIterable, Hashable, Sendable {
     case welcome
     case name
-    /// The baseline scan, straight after the name, so its 3D model can be built while the
-    /// questions go on. Left out when a scan is already on the phone.
+    /// The baseline scan, straight after the name. Left out when a scan is already on the
+    /// phone.
     case scan
-    // The questions. There are enough of them to take about two minutes, which is about
-    // how long the scan's 3D model takes to build: by the page that shows the model, it
-    // is usually there.
     case gender
     case age
     case hairType
@@ -36,7 +33,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Hashable, Sendable {
     case building
     case plan
 
-    /// Immersive steps play on the dark evergreen stage with the 3D head.
+    /// Immersive steps play on the dark evergreen stage.
     var isImmersive: Bool {
         self == .welcome || self == .scan || self == .scanExplainer || self == .building
     }

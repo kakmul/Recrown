@@ -24,23 +24,16 @@ final class OnboardingModel {
 
     @ObservationIgnored var onFinish: (UserProfile) -> Void = { _ in }
     @ObservationIgnored let scans: ScanStore
-    @ObservationIgnored private let builder: HeadModelBuilder
 
     init(
         step: OnboardingStep = .welcome,
         profile: UserProfile = UserProfile(),
-        scans: ScanStore = .shared,
-        builder: HeadModelBuilder = .shared
+        scans: ScanStore = .shared
     ) {
         self.step = step
         self.profile = profile
         self.scans = scans
-        self.builder = builder
         scan = scans.baseline
-        if let scan {
-            // Its model may be ready, or still on the way from before the app was closed.
-            builder.restore(scan, in: scans)
-        }
     }
 
     // MARK: - Derived state
@@ -166,12 +159,9 @@ final class OnboardingModel {
         advance()
     }
 
-    /// The scanner saved a scan. Its 3D model starts building now, and the questions carry
-    /// on underneath the scanner while it leaves.
+    /// The scanner saved a scan. The questions carry on underneath the scanner while it leaves.
     func scanFinished(_ saved: Scan) {
         scan = saved
-        // Does nothing in a build with no model service.
-        builder.build(saved, in: scans)
         isScanning = false
         if step == .scan, let next = step(after: .scan) {
             jump(to: next)

@@ -115,55 +115,35 @@ final class ScanTests: XCTestCase {
         XCTAssertEqual(ScanAngle.allCases.filter { !$0.showsOutline }, [.left, .right])
     }
 
-    func testEachDrawnViewStartsFromItsOwnPhotoAndFitsThePictureService() {
-        XCTAssertEqual(ScanAngle.drawnViews, [.front, .left, .right, .back])
-        for view in ScanAngle.drawnViews {
-            XCTAssertEqual(view.references.first, view, "\(view) is drawn from its own photo first.")
-            XCTAssertTrue(view.references.contains(.top), "\(view) has the photo from above to go by.")
-            XCTAssertLessThanOrEqual(view.references.count, OpenAIPortraitClient.maxImages)
-            XCTAssertEqual(Set(view.references).count, view.references.count)
-        }
-        // Between them the drawings use every photo of the scan.
-        XCTAssertEqual(Set(ScanAngle.drawnViews.flatMap(\.references)), Set(ScanAngle.allCases))
+    func testAScanStandsForItselfWithItsFrontPhoto() throws {
+        XCTAssertEqual(try store.save(try Self.shots()).cover, .front)
+        XCTAssertEqual(Scan(photos: [ScanPhoto(angle: .top), ScanPhoto(angle: .back)]).cover, .top)
     }
 
-    func testTheSummaryShowsTheDrawnPortraitsAndNotThePhotos() {
-        // A build that draws portraits and makes a model shows the four portraits.
-        XCTAssertEqual(
-            SummaryPictures.shown(tidiesPhotos: true, buildsModel: true),
-            .portraits([.front, .left, .right, .back])
-        )
-        // One that draws a single portrait has it on the model card already.
-        XCTAssertEqual(SummaryPictures.shown(tidiesPhotos: true, buildsModel: false), SummaryPictures.none)
-        // Only a build that draws nothing falls back on the photos.
-        XCTAssertEqual(SummaryPictures.shown(tidiesPhotos: false, buildsModel: true), .photos)
-        XCTAssertEqual(SummaryPictures.shown(tidiesPhotos: false, buildsModel: false), .photos)
-    }
-
-    func testAPortraitThatWasNotDrawnLeavesNoEmptyTile() {
-        let views = ScanAngle.drawnViews
-        // While they are being drawn, and before the phone has been looked through, each
-        // has its place.
-        XCTAssertEqual(SummaryPictures.tiles(of: views, drawn: [], isDrawing: true, hasLooked: true), views)
-        XCTAssertEqual(SummaryPictures.tiles(of: views, drawn: [], isDrawing: false, hasLooked: false), views)
-        // Afterwards only the ones that exist are shown, in their order.
-        XCTAssertEqual(
-            SummaryPictures.tiles(of: views, drawn: [.back, .front, .left], isDrawing: false, hasLooked: true),
-            [.front, .left, .back]
-        )
-        XCTAssertEqual(SummaryPictures.tiles(of: views, drawn: [], isDrawing: false, hasLooked: true), [])
-    }
-
-    func testModelRecordIsKeptWithTheScan() throws {
+    func testAScanSavedByTheVersionWith3DModelsStillOpens() throws {
         let scan = try store.save(try Self.shots())
-        XCTAssertNil(store.scan(scan.id)?.model)
+        let folder = store.photoURL(.front, in: scan).deletingLastPathComponent()
+        let file = folder.appending(path: "scan.json")
+        var saved = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        saved["model"] = ["jobID": "job-1", "state": "ready"]
+        try JSONSerialization.data(withJSONObject: saved).write(to: file)
+        // What that version kept next to the photos.
+        try Data("model".utf8).write(to: folder.appending(path: "model.usdz"))
 
-        let record = ScanModelRecord(jobID: "job-1", state: .building)
-        try store.setModel(record, for: scan.id)
+        let found = try XCTUnwrap(store.scan(scan.id))
+        XCTAssertEqual(found.photos, scan.photos)
+        XCTAssertNotNil(store.image(.front, in: found))
 
-        XCTAssertEqual(store.scan(scan.id)?.model, record)
-        XCTAssertEqual(store.scan(scan.id)?.photos, scan.photos)
-        XCTAssertEqual(store.modelURL(for: scan).lastPathComponent, "model.usdz")
+        // Deleting the scan leaves nothing of it behind.
+        store.delete(found)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    func testTheAppCarriesNoKeyAndNoServer() {
+        // "Recrown doesn’t upload them" is said to the person on several screens.
+        for name in ["TripoAPIKey", "OpenAIAPIKey", "ScanServiceHost"] {
+            XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: name), name)
+        }
     }
 
     // MARK: - Pictures

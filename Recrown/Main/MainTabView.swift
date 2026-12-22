@@ -157,15 +157,6 @@ struct MainTabView: View {
                 lastScan: main.latest?.date
             )
         }
-        #if DEBUG
-        .task {
-            // The sample scans get the stand-in model, so the screens have a 3D head to
-            // show. Nothing is sent anywhere, and a build with real services is left alone.
-            if DebugOptions.usesSampleScans, HeadModelBuilder.shared.isSample, let latest = main.latest {
-                HeadModelBuilder.shared.build(latest, in: main.store)
-            }
-        }
-        #endif
     }
 
     /// What the reminder depends on: it is set again when any of it changes.

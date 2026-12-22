@@ -20,10 +20,10 @@ struct WelcomeStep: View {
             .accessibilityLabel("Recrown")
 
             // The body carries on behind the headline and melts into the stage there.
-            HeadModelView(showsHint: true, bleed: 170)
+            HeadPicture(bleed: 170)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottom) {
-                    ExampleHeadTag()
+                    StageTag.example
                         .padding(.bottom, 4)
                 }
                 .opacity(appeared ? 1 : 0)
@@ -36,7 +36,7 @@ struct WelcomeStep: View {
                     .minimumScaleFactor(0.7)
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text("Scan your hair, see your head in 3D, and compare your own photos month over month.")
+                Text("Photograph your hair from five angles, and compare your own photos month over month.")
                     .font(.body)
                     .foregroundStyle(Theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

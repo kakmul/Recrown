@@ -2,16 +2,12 @@ import SwiftUI
 
 /// Explains the core feature before asking how often to use it.
 ///
-/// By now the baseline scan may already have been taken, and its 3D model may be ready: the
-/// head on show is then the person's own, and the sample head otherwise. Nothing is said
-/// about a model that is still being built: the sample head stands in until it is there.
+/// By now the baseline scan may already have been taken: the photos on show are then the
+/// person's own, and an example picture stands in otherwise.
 struct ScanExplainerStep: View {
     /// The baseline scan, when it was taken earlier in the onboarding.
     var scan: Scan?
-    var builder = HeadModelBuilder.shared
-
-    /// True once the head on show is the person's own.
-    @State private var showsOwn = false
+    var store = ScanStore.shared
 
     private struct Stage: Identifiable {
         let id: Int
@@ -27,8 +23,8 @@ struct ScanExplainerStep: View {
         ),
         Stage(
             id: 2,
-            title: "Recrown builds your 3D model",
-            detail: "It’s built from portraits AI draws from your photos, so details can differ."
+            title: "Recrown checks each photo",
+            detail: "Light and focus, on your iPhone, so you know what’s worth retaking."
         ),
         Stage(
             id: 3,
@@ -40,22 +36,12 @@ struct ScanExplainerStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HeadModelView(showsHint: true, bleed: 110, file: builder.ownModel) { isOwn in
-                    showsOwn = isOwn
-                }
-                .frame(height: 300)
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .bottom) {
-                    if showsOwn {
-                        ownTag
-                    } else {
-                        ExampleHeadTag()
-                    }
-                }
+                picture
+                    .frame(maxWidth: .infinity)
 
                 Eyebrow("How it works")
                     .padding(.top, 22)
-                Text("Your head, modeled in 3D.")
+                Text("Your head, from five angles.")
                     .font(.serif(.title))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -100,20 +86,29 @@ struct ScanExplainerStep: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
-        .animation(.smooth(duration: 0.3), value: showsOwn)
     }
 
-    private var ownTag: some View {
-        Label(
-            builder.isSample ? "Sample model for testing" : "Your 3D model",
-            systemImage: "person.crop.circle.badge.checkmark"
-        )
-        .font(.system(.caption, weight: .medium))
-        .foregroundStyle(Theme.inkSecondary)
-        // It sits on top of the chest, so it brings its own dark backing.
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.black.opacity(0.32), in: Capsule())
+    @ViewBuilder
+    private var picture: some View {
+        if let scan {
+            VStack(spacing: 14) {
+                ScanStagePhoto(scan: scan, angle: scan.cover, store: store, isScanning: true)
+                    .frame(height: 280)
+                    .overlay(alignment: .bottom) {
+                        StageTag(text: "Your scan", symbol: "checkmark.seal")
+                            .padding(.bottom, 12)
+                    }
+                ScanStrip(scan: scan, store: store, spacing: 8, cornerRadius: 10)
+                    .frame(height: 72)
+            }
+            .padding(.top, 8)
+        } else {
+            HeadPicture(look: .turned, bleed: 110)
+                .frame(height: 300)
+                .overlay(alignment: .bottom) {
+                    StageTag.example
+                }
+        }
     }
 }
 

@@ -35,8 +35,6 @@ struct ScanJourney: View {
                 .transition(.opacity)
             } else {
                 ScanFlowView(store: store) { saved in
-                    // Does nothing in a build with no model service.
-                    HeadModelBuilder.shared.build(saved, in: store)
                     withAnimation(.easeInOut(duration: 0.45)) {
                         scan = saved
                     }
@@ -124,21 +122,12 @@ struct ScanFlowView: View {
 
 /// What the scan asks for: the five views and how to get good photos of them.
 struct ScanIntroContent: View {
-    /// Said under the title in place of the usual line.
-    var detail: String?
-
-    private var tips: [(symbol: String, text: String)] {
-        var tips = [
-            (symbol: "sun.max", text: "Stand in bright, even light."),
-            (symbol: "comb", text: "Dry hair, worn the way you usually wear it."),
-            (symbol: "mappin.and.ellipse", text: "Same spot each time makes scans easier to compare."),
-        ]
-        if let disclosure = HeadModelBuilder.shared.disclosure {
-            // Said before the first photo, because the upload follows the last one by itself.
-            tips.append((symbol: "cube.transparent", text: disclosure))
-        }
-        return tips
-    }
+    private let tips: [(symbol: String, text: String)] = [
+        (symbol: "sun.max", text: "Stand in bright, even light."),
+        (symbol: "comb", text: "Dry hair, worn the way you usually wear it."),
+        (symbol: "mappin.and.ellipse", text: "Same spot each time makes scans easier to compare."),
+        (symbol: "lock", text: ScanStore.privacyNote),
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -156,7 +145,7 @@ struct ScanIntroContent: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
                     .accessibilityAddTraits(.isHeader)
-                Text(detail ?? "Front, both sides, top and back. Together they become the reference every later scan is compared against.")
+                Text("Front, both sides, top and back. Together they become the reference every later scan is compared against.")
                     .font(.callout)
                     .foregroundStyle(Theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

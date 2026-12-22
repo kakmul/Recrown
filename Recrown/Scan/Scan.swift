@@ -56,27 +56,16 @@ nonisolated struct ScanPhoto: Codable, Equatable, Sendable {
     var quality: PhotoQuality?
 }
 
-/// Where the 3D model of a scan stands. The model itself is a file kept by the `ScanStore`.
-nonisolated struct ScanModelRecord: Codable, Equatable, Sendable {
-    nonisolated enum State: String, Codable, Sendable {
-        case building, ready, failed
-    }
-
-    /// The model service's name for the job, kept so a job that was still running when the
-    /// app closed can be picked up instead of started, and paid for, again.
-    var jobID: String?
-    var state: State
-    /// What went wrong, worded for the person, when it failed.
-    var failure: String?
-}
-
 /// A scan: the five views of the head taken in one sitting.
 nonisolated struct Scan: Codable, Equatable, Identifiable, Sendable {
     var id = UUID()
     var date = Date.now
     var photos: [ScanPhoto]
-    /// Missing until a 3D model has been asked for.
-    var model: ScanModelRecord?
+
+    /// The view that stands for the whole scan where there is room for one: the front.
+    var cover: ScanAngle {
+        photos.contains { $0.angle == .front } ? .front : (photos.first?.angle ?? .front)
+    }
 
     /// The views that would be worth retaking, in the order they were taken.
     var flagged: [ScanPhoto] {
@@ -104,6 +93,10 @@ nonisolated struct ScanStore: Sendable {
     static let shared = ScanStore(
         root: URL.applicationSupportDirectory.appending(path: "Scans", directoryHint: .isDirectory)
     )
+
+    /// Where the photos are, said to the person. It holds for as long as nothing in the app
+    /// sends a photo anywhere.
+    static let privacyNote = "Your photos are stored on this iPhone. Recrown doesn’t upload them."
 
     /// Writes the photos and their description, and hands back the scan they make up.
     func save(_ shots: [ScanAngle: Shot], date: Date = .now) throws -> Scan {
@@ -141,47 +134,6 @@ nonisolated struct ScanStore: Sendable {
         Self.description(in: root.appending(path: id.uuidString, directoryHint: .isDirectory))
     }
 
-    /// Notes where a scan's 3D model stands. Its photos are left as they are.
-    func setModel(_ record: ScanModelRecord?, for id: UUID) throws {
-        guard var scan = scan(id) else { return }
-        scan.model = record
-        try JSONEncoder().encode(scan).write(
-            to: folder(for: scan).appending(path: Self.descriptionName),
-            options: [.atomic, .completeFileProtection]
-        )
-    }
-
-    /// Where a scan's 3D model is kept once it has been built.
-    func modelURL(for scan: Scan) -> URL {
-        folder(for: scan).appending(path: "model.usdz")
-    }
-
-    /// Where the tidied portrait of the front, which a model is built from, is kept, once
-    /// there is one.
-    func portraitURL(for scan: Scan) -> URL {
-        portraitURL(.front, for: scan)
-    }
-
-    /// Where the tidied picture of one view of the head is kept, once it has been drawn.
-    func portraitURL(_ view: ScanAngle, for scan: Scan) -> URL {
-        folder(for: scan).appending(path: view == .front ? "portrait.jpg" : "portrait-\(view.rawValue).jpg")
-    }
-
-    /// Where a debug build notes how long the scan's newest model took to build.
-    func timingURL(for scan: Scan) -> URL {
-        folder(for: scan).appending(path: "timing.txt")
-    }
-
-    /// The tidied pictures that were drawn for this scan, sized for the screen, the front
-    /// first.
-    func portraits(of scan: Scan, maxPixel: Int = 900) -> [(view: ScanAngle, image: UIImage)] {
-        ScanAngle.drawnViews.compactMap { view in
-            guard let source = CGImageSourceCreateWithURL(portraitURL(view, for: scan) as CFURL, nil),
-                  let image = ShotProcessor.thumbnail(source, maxPixel: maxPixel) else { return nil }
-            return (view, UIImage(cgImage: image))
-        }
-    }
-
     /// The first scan, which every later one is compared against.
     var baseline: Scan? {
         all().first
@@ -202,7 +154,7 @@ nonisolated struct ScanStore: Sendable {
         try? FileManager.default.removeItem(at: root)
     }
 
-    /// Removes one scan: its photos, its portraits and its 3D model.
+    /// Removes one scan with everything in its folder.
     func delete(_ scan: Scan) {
         try? FileManager.default.removeItem(at: folder(for: scan))
     }

@@ -33,7 +33,8 @@ extension Font {
     }
 }
 
-/// The dark evergreen stage behind the 3D moments (welcome, scan explainer, plan building).
+/// The dark evergreen stage behind the moments that are about a scan (welcome, scan explainer,
+/// plan building, a scan's own page).
 struct ImmersiveBackdrop: View {
     var body: some View {
         ZStack {

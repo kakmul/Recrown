@@ -30,11 +30,6 @@ targets:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Recrown uses the camera to photograph your hair and scalp for your scans.
-        # The server a scan's pictures go through; set in Config/Recrown.xcconfig.
-        ScanServiceHost: $(SCAN_SERVICE_HOST)
-        # Debug builds only: filled in from Secrets.xcconfig, always empty in a release build.
-        TripoAPIKey: $(TRIPO_API_KEY)
-        OpenAIAPIKey: $(OPENAI_API_KEY)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.recrown.app

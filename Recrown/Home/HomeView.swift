@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The dashboard: where the person stands today. The newest scan and its 3D model with
-/// the wait until the next one, today's routine and how far along the journey is. Everything on
+/// The dashboard: where the person stands today. The newest scan with the wait
+/// until the next one, today's routine and how far along the journey is. Everything on
 /// it comes from what is on this phone: the scans, the plan and what was ticked off.
 struct HomeView: View {
     let profile: UserProfile
@@ -140,11 +140,17 @@ struct HomeView: View {
     private var hero: some View {
         if let latest = main.latest {
             // Small on purpose: the dashboard is for where things stand, and the scan's
-            // own page has the model at full size.
+            // own page has the photos at full size.
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 14) {
-                    ScanModelTile(scan: latest, store: main.store)
-                        .frame(width: 124, height: 156)
+                    Button {
+                        opened = latest
+                    } label: {
+                        ScanPhotoView(scan: latest, angle: latest.cover, store: main.store, maxPixel: 560, cornerRadius: 18)
+                            .frame(width: 117, height: 156)
+                    }
+                    .buttonStyle(PressScaleStyle())
+                    .accessibilityHint("Opens this scan")
 
                     VStack(alignment: .leading, spacing: 0) {
                         Button {
@@ -213,7 +219,7 @@ struct HomeView: View {
             .stageCard(padding: 16)
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                HeadModelView(bleed: 80)
+                HeadPicture(look: .turned, bleed: 80)
                     .frame(height: 220)
                     .frame(maxWidth: .infinity)
 

@@ -16,7 +16,7 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testTheScanComesRightAfterTheName() {
-        let model = OnboardingModel(scans: store, builder: HeadModelBuilder(service: nil))
+        let model = OnboardingModel(scans: store)
 
         XCTAssertEqual(model.step(after: .welcome), .name)
         XCTAssertEqual(model.step(after: .name), .scan)
@@ -29,24 +29,18 @@ final class OnboardingTests: XCTestCase {
 
     func testTheScanStepIsPassedOverOnceThereIsAScan() throws {
         let scan = try store.save(try Self.shots())
-        let model = OnboardingModel(scans: store, builder: HeadModelBuilder(service: nil))
+        let model = OnboardingModel(scans: store)
 
         XCTAssertEqual(model.scan?.id, scan.id)
         XCTAssertEqual(model.step(after: .name), .gender)
         XCTAssertEqual(model.step(before: .gender), .name)
     }
 
-    func testAFinishedScanStartsItsModelAndTheQuestionsCarryOn() async throws {
-        var done = ModelJob(id: "job", status: .succeeded, retryAfter: .zero)
-        done.progress = 100
-        done.modelURL = URL(string: "https://assets.example/model.usdz")
-        let service = FakeService([.success(done)])
-        let builder = HeadModelBuilder(service: service)
-        let model = OnboardingModel(step: .scan, scans: store, builder: builder)
+    func testTheQuestionsCarryOnAfterAFinishedScan() throws {
+        let model = OnboardingModel(step: .scan, scans: store)
 
         model.primaryTapped()
         XCTAssertTrue(model.isScanning)
-        XCTAssertNil(builder.ownModel)
 
         let scan = try store.save(try Self.shots())
         model.scanFinished(scan)
@@ -54,16 +48,10 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(model.isScanning)
         XCTAssertEqual(model.step, .gender)
         XCTAssertEqual(model.scan?.id, scan.id)
-        XCTAssertEqual(builder.status(of: scan), .building(progress: 0))
-
-        // The job the scan set off, not a second one.
-        await builder.build(scan, in: store)?.value
-        XCTAssertEqual(service.photoCounts, [1])
-        XCTAssertEqual(builder.ownModel, store.modelURL(for: scan))
     }
 
-    func testTheQuestionsRunFromTheScanToThePageThatShowsTheModel() {
-        let model = OnboardingModel(scans: store, builder: HeadModelBuilder(service: nil))
+    func testTheQuestionsRunFromTheScanToThePageThatShowsIt() {
+        let model = OnboardingModel(scans: store)
 
         var steps: [OnboardingStep] = []
         var step = OnboardingStep.scan
@@ -77,8 +65,7 @@ final class OnboardingTests: XCTestCase {
             .familyHistory, .stress, .treatments, .washRhythm, .styling, .scalpFeel, .shedding, .perspective,
             .checkHabit, .mindshare, .goal, .trackingSpan,
         ])
-        // Eighteen questions and two pauses: about as long to get through as the model
-        // takes to build.
+        // Eighteen questions and two pauses.
         XCTAssertEqual(steps.filter { $0 != .insight && $0 != .perspective }.count, 18)
         XCTAssertEqual(model.step(after: .trackingSpan), .scanExplainer)
         XCTAssertEqual(OnboardingStep.welcome.footnote, "Takes about 4 minutes")
@@ -90,17 +77,17 @@ final class OnboardingTests: XCTestCase {
             .checkHabit, .mindshare, .trackingSpan,
         ]
         for step in questions {
-            let unanswered = OnboardingModel(step: step, scans: store, builder: HeadModelBuilder(service: nil))
+            let unanswered = OnboardingModel(step: step, scans: store)
             XCTAssertFalse(unanswered.canContinue, "\(step)")
-            let answered = OnboardingModel(step: step, profile: .sample, scans: store, builder: HeadModelBuilder(service: nil))
+            let answered = OnboardingModel(step: step, profile: .sample, scans: store)
             XCTAssertTrue(answered.canContinue, "\(step)")
         }
         // The pause has nothing to answer.
-        XCTAssertTrue(OnboardingModel(step: .perspective, scans: store, builder: HeadModelBuilder(service: nil)).canContinue)
+        XCTAssertTrue(OnboardingModel(step: .perspective, scans: store).canContinue)
     }
 
     func testAnAnswerThatRulesOutTheOthersStandsAlone() {
-        let model = OnboardingModel(scans: store, builder: HeadModelBuilder(service: nil))
+        let model = OnboardingModel(scans: store)
 
         model.toggle(StylingHabit.heat)
         model.toggle(StylingHabit.coloring)
@@ -190,7 +177,7 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testClosingTheScannerStaysOnTheScanStep() {
-        let model = OnboardingModel(step: .scan, scans: store, builder: HeadModelBuilder(service: nil))
+        let model = OnboardingModel(step: .scan, scans: store)
 
         model.primaryTapped()
         model.scanCanceled()
@@ -199,20 +186,6 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(model.step, .scan)
         XCTAssertNil(model.scan)
         XCTAssertEqual(model.step(after: .scan), .gender, "“Not now” goes on without a scan.")
-    }
-
-    func testAnEarlierScanBringsItsModelBack() async throws {
-        let scan = try store.save(try Self.shots())
-        var done = ModelJob(id: "job", status: .succeeded, retryAfter: .zero)
-        done.modelURL = URL(string: "https://assets.example/model.usdz")
-        await HeadModelBuilder(service: FakeService([.success(done)])).build(scan, in: store)?.value
-
-        // A later launch, with no model service at all.
-        let builder = HeadModelBuilder(service: nil)
-        let model = OnboardingModel(scans: store, builder: builder)
-
-        XCTAssertEqual(model.scan?.id, scan.id)
-        XCTAssertEqual(builder.ownModel, store.modelURL(for: scan))
     }
 
     private static func shots() throws -> [ScanAngle: Shot] {

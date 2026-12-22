@@ -49,23 +49,6 @@ nonisolated enum ScanAngle: String, Codable, CaseIterable, Identifiable, Sendabl
         self == .top || self == .back
     }
 
-    /// The views a tidy picture of the head is drawn for when a 3D model is built from
-    /// drawn pictures, the front first. The view from above is not one of them, since no
-    /// model service has a place for it: it goes along with the others as a reference.
-    static let drawnViews: [ScanAngle] = [.front, .left, .right, .back]
-
-    /// The photos a drawing of this view is made from, the one that shows the view first.
-    /// The photo from above goes with every view: it alone shows how thin the hair is on top.
-    var references: [ScanAngle] {
-        switch self {
-        case .front: [.front, .left, .right, .top]
-        case .left: [.left, .front, .top]
-        case .right: [.right, .front, .top]
-        case .back: [.back, .top, .left, .right]
-        case .top: [.top]
-        }
-    }
-
     /// Its place in the scan, counting from 1.
     var number: Int {
         (Self.allCases.firstIndex(of: self) ?? 0) + 1

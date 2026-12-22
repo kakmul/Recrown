@@ -319,7 +319,7 @@ extension View {
             .modifier(StatusBarBacking())
     }
 
-    /// The dark evergreen card behind the 3D moments inside the app.
+    /// The dark evergreen card, for the moments inside the app that are about a scan.
     func stageCard(padding: CGFloat = 22) -> some View {
         self
             .padding(padding)
