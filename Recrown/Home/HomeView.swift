@@ -10,6 +10,8 @@ struct HomeView: View {
     @Environment(MainModel.self) private var main
     @Environment(RoutineStore.self) private var routine
     @State private var appeared = false
+    /// The scan whose page is open.
+    @State private var opened: Scan?
 
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: .now)
@@ -73,6 +75,10 @@ struct HomeView: View {
         }
         .tabPage()
         .onAppear { appeared = true }
+        .fullScreenCover(item: $opened) { scan in
+            ScanDetailView(scan: scan, profile: profile)
+                .environment(main)
+        }
     }
 
     // MARK: - Header
@@ -115,35 +121,67 @@ struct HomeView: View {
     @ViewBuilder
     private var hero: some View {
         if let latest = main.latest {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Eyebrow(main.scans.count == 1 ? "Your baseline" : "Latest scan")
-                    Spacer()
-                    Text(latest.date.formatted(date: .abbreviated, time: .omitted))
-                        .font(.system(.footnote, weight: .medium))
-                        .foregroundStyle(Theme.inkSecondary)
+            // Small on purpose: the dashboard is for where things stand, and the scan's
+            // own page has the model at full size.
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 14) {
+                    ScanModelTile(scan: latest, store: main.store)
+                        .frame(width: 124, height: 156)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button {
+                            opened = latest
+                        } label: {
+                            VStack(alignment: .leading, spacing: 0) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Eyebrow(main.scans.count == 1 ? "Your baseline" : "Latest scan")
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(Theme.inkTertiary)
+                                        .accessibilityHidden(true)
+                                }
+                                Text(latest.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.serif(.title3))
+                                    .foregroundStyle(Theme.ink)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                    .padding(.top, 6)
+                                Text("\(main.title(of: latest)) · \(latest.photos.count) photos")
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.inkSecondary)
+                                    .padding(.top, 2)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Opens this scan")
+
+                        Spacer(minLength: 10)
+
+                        ScanStrip(scan: latest, store: main.store, spacing: 5, cornerRadius: 7)
+                    }
+                    .frame(height: 156)
                 }
-                ScanModelCard(scan: latest, store: main.store)
-                    .padding(.top, 12)
-                ScanStrip(scan: latest, store: main.store)
-                    .padding(.top, 12)
                 HStack(spacing: 10) {
                     Button {
                         main.startScan(isPlus: store.isPlus)
                     } label: {
                         Label("New scan", systemImage: "camera.viewfinder")
                     }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(CompactButtonStyle(isProminent: true))
                     Button {
                         main.tab = .progress
                     } label: {
                         Label("Compare", systemImage: "rectangle.split.2x1")
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(CompactButtonStyle())
                 }
-                .padding(.top, 16)
             }
-            .stageCard()
+            .stageCard(padding: 16)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HeadModelView(bleed: 80)

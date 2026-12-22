@@ -47,6 +47,30 @@ struct SecondaryButtonStyle: ButtonStyle {
     }
 }
 
+/// A smaller pill for two actions side by side inside a card: filled when prominent,
+/// outlined otherwise.
+struct CompactButtonStyle: ButtonStyle {
+    var isProminent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(.subheadline, weight: .semibold))
+            .foregroundStyle(isProminent ? Theme.onBrand : Theme.ink)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background {
+                if isProminent {
+                    Capsule().fill(Theme.brandFill)
+                } else {
+                    Capsule().fill(Theme.ink.opacity(configuration.isPressed ? 0.12 : 0.05))
+                    Capsule().strokeBorder(Theme.ink.opacity(0.28), lineWidth: 1)
+                }
+            }
+            .scaleEffect(configuration.isPressed ? 0.975 : 1)
+            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+            .contentShape(Capsule())
+    }
+}
+
 struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

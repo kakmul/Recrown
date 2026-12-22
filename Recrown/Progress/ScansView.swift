@@ -77,12 +77,9 @@ struct ScansView: View {
         }
         .tabPage()
         .onAppear { appeared = true }
-        .sheet(item: $opened) { scan in
-            ScanDetailView(scan: scan, profile: profile) { before, after in
-                opened = nil
-                comparison = Comparison(before: before, after: after, angle: angle)
-            }
-            .environment(main)
+        .fullScreenCover(item: $opened) { scan in
+            ScanDetailView(scan: scan, profile: profile)
+                .environment(main)
         }
         .fullScreenCover(item: $comparison) { comparison in
             CompareView(

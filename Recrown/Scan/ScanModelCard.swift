@@ -249,6 +249,85 @@ struct ScanModelCard: View {
     }
 }
 
+/// The 3D model of a scan as a small tile, for the dashboard: the model itself once it is
+/// ready, and a word on where it stands until then. What the model was built from, and
+/// the way to try a failed build again, are on the scan's own page.
+struct ScanModelTile: View {
+    let scan: Scan
+    var store = ScanStore.shared
+    var builder = HeadModelBuilder.shared
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        ZStack {
+            switch builder.status(of: scan) {
+            case .ready(let file):
+                ModelViewer(file: file)
+                    .accessibilityElement()
+                    .accessibilityLabel(builder.isSample ? "Sample 3D model" : "3D model of your head")
+                    .accessibilityHint("Drag to turn it, pinch to zoom")
+                    .overlay(alignment: .bottom) {
+                        if builder.isSample {
+                            Tag(text: "Sample")
+                                .padding(.bottom, 8)
+                                .accessibilityHidden(true)
+                        }
+                    }
+            case .tidying:
+                state("Tidying photos") {
+                    ProgressView()
+                        .tint(Theme.gold)
+                }
+            case .building(let progress):
+                state("Building 3D") {
+                    ZStack {
+                        ProgressRing(value: Double(progress) / 100, lineWidth: 4, color: Theme.gold)
+                        Text("\(progress)%")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.ink)
+                    }
+                    .frame(width: 48, height: 48)
+                }
+            case .failed:
+                state("3D model wasn’t built") {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(Theme.gold)
+                }
+            case .none:
+                state(builder.isAvailable ? "No 3D model yet" : "Photos only") {
+                    Image(systemName: "cube.transparent")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(Theme.inkTertiary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.surface, in: shape)
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(Theme.stroke, lineWidth: 1)
+        }
+        .task(id: scan.id) {
+            builder.restore(scan, in: store)
+        }
+    }
+
+    private func state<Mark: View>(_ text: String, @ViewBuilder mark: () -> Mark) -> some View {
+        VStack(spacing: 10) {
+            mark()
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(Theme.inkSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(8)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// A 3D model file on a clear background, free to turn and zoom.
 private struct ModelViewer: UIViewRepresentable {
     let file: URL

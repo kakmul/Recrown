@@ -267,11 +267,13 @@ struct ScanPhotoView: View {
 struct ScanStrip: View {
     let scan: Scan
     var store = ScanStore.shared
+    var spacing: CGFloat = 8
+    var cornerRadius: CGFloat = 12
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: spacing) {
             ForEach(scan.photos, id: \.angle) { photo in
-                ScanPhotoView(scan: scan, angle: photo.angle, store: store)
+                ScanPhotoView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
             }
         }
     }
@@ -353,9 +355,9 @@ extension View {
     }
 
     /// The dark evergreen card behind the 3D moments inside the app.
-    func stageCard() -> some View {
+    func stageCard(padding: CGFloat = 22) -> some View {
         self
-            .padding(22)
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 ImmersiveBackdrop()
