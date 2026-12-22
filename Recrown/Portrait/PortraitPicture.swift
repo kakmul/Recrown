@@ -136,7 +136,7 @@ struct PortraitStrip: View {
                         tile(photo.angle) { Self.head(of: clear) }
                     } else if let view = pictures.views[photo.angle] {
                         tile(photo.angle) {
-                            Color.clear.overlay(alignment: .top) {
+                            Color.clear.overlay(alignment: photo.angle == .top ? .center : .top) {
                                 Image(uiImage: view)
                                     .resizable()
                                     .scaledToFill()
@@ -144,6 +144,14 @@ struct PortraitStrip: View {
                         }
                     } else {
                         ScanPhotoView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
+                            .overlay {
+                                if studio.isDrawing(photo.angle, of: scan) {
+                                    // Says that the photo isn't what will stay here.
+                                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                                        .fill(.black.opacity(0.5))
+                                        .overlay { ProgressView().controlSize(.small).tint(.white) }
+                                }
+                            }
                             .transition(.opacity)
                     }
                 }

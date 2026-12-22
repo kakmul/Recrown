@@ -71,6 +71,10 @@ final class PortraitTests: XCTestCase {
             XCTAssertTrue(words.contains("do not add, thicken or tidy hair"), "\(look)")
             XCTAssertTrue(words.contains("fully transparent"), "\(look)")
         }
+        // A photo taken at a slant is put right, not copied.
+        for look in [PortraitLook.clearLeft, .clearRight, .clearTop] {
+            XCTAssertTrue(OpenAIPortraitClient.prompt(for: look).contains("Do not copy the pose, the tilt of the head or the camera angle"), "\(look)")
+        }
     }
 
     func testPictureErrorsAreToldApart() {
