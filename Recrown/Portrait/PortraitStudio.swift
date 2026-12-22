@@ -4,7 +4,8 @@ import UIKit
 
 /// Has the two portraits of a person's first scan drawn, and keeps track of them.
 ///
-/// Nothing is sent before the person has said yes. Each picture is drawn once and kept in the
+/// The photos are sent as soon as that scan is saved, and only if the person agreed: the page
+/// before the scan says who gets them, right above the button that starts it. Each picture is drawn once and kept in the
 /// scan's folder, since every drawing is paid for: only one that failed is asked for again.
 /// Later scans get no portraits, so what this costs doesn't grow with use.
 @Observable
@@ -17,11 +18,6 @@ final class PortraitStudio {
         case failed(String)
     }
 
-    /// What the person said when they were asked whether their photos may be sent.
-    enum Answer: String {
-        case yes, no
-    }
-
     /// The portraits of one scan that are there so far.
     struct Pictures: Equatable {
         var clear: PortraitCutout?
@@ -30,26 +26,27 @@ final class PortraitStudio {
 
     static let shared = make()
 
-    /// Missing until the person has been asked.
-    private(set) var answer: Answer?
+    /// True once the person has started a scan, or asked for a portrait, below the words that
+    /// say where the photos go.
+    private(set) var hasAgreed: Bool
     private(set) var statuses: [UUID: Status] = [:]
     private var drawn: [UUID: Pictures] = [:]
 
     @ObservationIgnored private let service: (any PortraitService)?
-    /// Where the answer is kept. Nil keeps it for this launch only.
+    /// Where the agreement is kept. Nil keeps it for this launch only.
     @ObservationIgnored private let defaults: UserDefaults?
     /// Keeps the pictures somewhere other than the scan's own folder: for the stand-in
     /// service, whose pictures are not of the person and must never be taken for theirs.
     @ObservationIgnored private let elsewhere: URL?
     @ObservationIgnored private var jobs: [UUID: Task<Void, Never>] = [:]
 
-    private static let answerKey = "recrown.portraitAnswer"
+    private static let agreedKey = "recrown.agreedToPortraits"
 
     init(service: (any PortraitService)?, defaults: UserDefaults? = nil, elsewhere: URL? = nil) {
         self.service = service
         self.defaults = defaults
         self.elsewhere = elsewhere
-        answer = defaults?.string(forKey: Self.answerKey).flatMap(Answer.init)
+        hasAgreed = defaults?.bool(forKey: Self.agreedKey) ?? false
     }
 
     /// False when this build has no picture service. Nothing about portraits shows then.
@@ -57,12 +54,9 @@ final class PortraitStudio {
         service != nil
     }
 
-    /// Who the photos go to, said in full before the person answers.
-    var route: String {
-        let start = "Four photos from your first scan go to OpenAI, an outside AI service, which draws two pictures of you: a clear portrait, and an illustration with fuller hair."
-        return service is RelayPortraitClient
-            ? start + " They pass through Recrown’s server, which keeps no copy."
-            : start
+    /// Whether the next scan is the one whose photos are sent, so the page before it says so.
+    func drawsNextScan(in store: ScanStore) -> Bool {
+        isAvailable && store.baseline == nil
     }
 
     /// Portraits are drawn of the first scan only.
@@ -78,9 +72,9 @@ final class PortraitStudio {
         scan.flatMap { statuses[$0.id] } ?? .idle
     }
 
-    func give(_ answer: Answer) {
-        self.answer = answer
-        defaults?.set(answer.rawValue, forKey: Self.answerKey)
+    func agree() {
+        hasAgreed = true
+        defaults?.set(true, forKey: Self.agreedKey)
     }
 
     /// Brings back the portraits that were drawn before, and has the missing ones drawn if the
@@ -105,7 +99,7 @@ final class PortraitStudio {
         return task
     }
 
-    /// Forgets everything, the answer included, for when the scans themselves are cleared.
+    /// Forgets everything, the agreement included, for when the scans themselves are cleared.
     func reset() {
         for job in jobs.values {
             job.cancel()
@@ -113,8 +107,8 @@ final class PortraitStudio {
         jobs = [:]
         statuses = [:]
         drawn = [:]
-        answer = nil
-        defaults?.removeObject(forKey: Self.answerKey)
+        hasAgreed = false
+        defaults?.removeObject(forKey: Self.agreedKey)
     }
 
     // MARK: - One scan
@@ -158,7 +152,7 @@ final class PortraitStudio {
         }.value
         try Task.checkCancellation()
         if let kept { return kept }
-        guard answer == .yes, let service else { return nil }
+        guard hasAgreed, let service else { return nil }
 
         statuses[scan.id] = .drawing
         let work = Task.detached(priority: .userInitiated) {
@@ -189,8 +183,8 @@ final class PortraitStudio {
             let folder = FileManager.default.temporaryDirectory.appending(path: "SamplePortraits", directoryHint: .isDirectory)
             try? FileManager.default.removeItem(at: folder)
             let studio = PortraitStudio(service: stand, elsewhere: folder)
-            if let said = UserDefaults.standard.string(forKey: "mockPortraitAnswer").flatMap(Answer.init) {
-                studio.give(said)
+            if UserDefaults.standard.bool(forKey: "mockPortraitAgreed") {
+                studio.agree()
             }
             return studio
         }

@@ -61,8 +61,8 @@ Pick any two scans, choose a view, and drag the divider from one photo to the ot
 YOUR PHOTOS, NOT A SCORE
 Recrown doesn't rate your hair or put a number on it. You look at your own hairline, crown and part, side by side, and judge for yourself.
 
-AN AI PORTRAIT, IF YOU WANT ONE
-After your first scan, Recrown can have a clear portrait of you drawn by AI. It's optional, it's a picture and not a measurement, and scans are always compared by your own photos.
+YOUR AI PORTRAIT
+Your first scan comes with a clear portrait of you, drawn by AI from your photos. It's a picture, not a measurement: scans are always compared by your own photos.
 
 A ROUTINE YOU SET YOURSELF
 Choose what you use, from minoxidil and finasteride to supplements, medicated shampoo and microneedling, and tick it off each day. The hair calendar shows your full days, your missed days and your streak. Change your list whenever it changes.
@@ -77,8 +77,8 @@ MADE FOR YOU IF
 • You've had a hair transplant and want to follow it in photos
 • You want a hair journal with dated photos to show your dermatologist
 
-YOU DECIDE WHERE YOUR PHOTOS GO
-No account and no ads. Your scans, plan and routine log are stored on your iPhone. The light and focus check runs on the iPhone itself. Four photos of your first scan are sent to OpenAI only if you say yes to an AI portrait. With Plus, you can delete a later scan on its own, or all your data at once, inside the app. Deleting the app removes its data from your iPhone.
+WHERE YOUR PHOTOS GO
+No account and no ads. Your scans, plan and routine log are stored on your iPhone. The light and focus check runs on the iPhone itself. Four photos of your first scan are sent to OpenAI, which draws your AI portrait. Later scans are never sent. With Plus, you can delete a later scan on its own, or all your data at once, inside the app. Deleting the app removes its data from your iPhone.
 
 RECROWN PLUS
 Choose yearly or monthly. The yearly plan starts with a 7-day free trial for new subscribers.

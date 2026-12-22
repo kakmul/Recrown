@@ -6,7 +6,7 @@ import s from "../help.module.css";
 export const metadata = helpMetadata(
   "/privacy",
   "Privacy",
-  "What Recrown stores on your iPhone, what goes to OpenAI if you ask for an AI portrait, and how to delete it.",
+  "What Recrown stores on your iPhone, what goes to OpenAI to draw your AI portrait, and how to delete it.",
 );
 
 const places = [
@@ -16,7 +16,7 @@ const places = [
     kept: "Until you delete them.",
   },
   {
-    what: "If you ask for an AI portrait: four photos of your first scan, and the two pictures drawn from them",
+    what: "Four photos of your first scan, and the two AI pictures drawn from them",
     who: "Your iPhone and OpenAI",
     kept: "On your iPhone until you delete them. At OpenAI, normally up to 30 days.",
   },
@@ -39,8 +39,8 @@ export default function Privacy() {
       <div className={s.top}>
         <h1>Privacy</h1>
         <p className="lede">
-          Recrown keeps your scans on your iPhone. Photos are sent to one outside service, OpenAI, and only if you ask for
-          an AI portrait. This page says what is stored, what is sent, and how to delete your data.
+          Recrown keeps your scans on your iPhone. Four photos of your first scan are also sent to one outside service,
+          OpenAI, which draws your AI portrait. This page says what is stored, what is sent, and how to delete your data.
         </p>
         <p className="note">Last updated {site.privacyUpdated}</p>
       </div>
@@ -71,7 +71,7 @@ export default function Privacy() {
           <div className={s.text}>
             <p>Recrown has no account. These are stored in the app on your iPhone:</p>
             <ul>
-              <li>your scan photos, and your AI portraits if you asked for them</li>
+              <li>your scan photos and your AI portraits</li>
               <li>the name you enter</li>
               <li>
                 your answers about yourself and your hair, such as your age range, gender, hair loss, family history,
@@ -94,13 +94,13 @@ export default function Privacy() {
           <h2>What Recrown sends</h2>
           <div className={s.text}>
             <p>
-              After your first scan the app asks whether you’d like an AI portrait. If you say no, no photo is sent
-              anywhere, and the rest of the app works the same. Later scans are never sent.
+              When you finish your first scan, four of its photos go to <strong>OpenAI</strong>: front, both sides and top.
+              It draws two pictures of you from them: a clear portrait, and an illustration of you with fuller hair. The
+              illustration is not a prediction. Later scans are never sent.
             </p>
             <p>
-              If you say yes, four photos of that first scan go to <strong>OpenAI</strong>: front, both sides and top. It
-              draws two pictures of you from them: a clear portrait, and an illustration of you with fuller hair. The
-              illustration is not a prediction.
+              The app says this right above the button that starts the scan, and tapping it means you agree. There’s no way
+              to take a first scan without sending these photos. If you don’t want them sent, tap “Not now” instead.
             </p>
             <p>
               They go through Recrown’s own server, which runs at Vercel. It passes the photos on, brings the pictures back
@@ -156,7 +156,7 @@ export default function Privacy() {
             <p>
               This doesn’t reach older backups of your iPhone. You delete those with Apple, or on the computer that holds
               them. It doesn’t reach copies OpenAI still holds either. To ask about those, write to{" "}
-              <ContactEmail subject="Delete my scan data" /> with the date and time you asked for the portrait, and we’ll do
+              <ContactEmail subject="Delete my scan data" /> with the date and time of your first scan, and we’ll do
               what we can to have them removed. Your name isn’t sent with the photos, so the time is what helps us find them.
             </p>
             <p>Deleting your data or the app doesn’t cancel a subscription. You do that in your Apple Account settings.</p>

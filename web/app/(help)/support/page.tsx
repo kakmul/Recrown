@@ -99,7 +99,7 @@ export default function Support() {
             <section>
               <h3>Where do my photos go?</h3>
               <p>
-                They’re stored on your iPhone. Four photos of your first scan are sent to OpenAI only if you ask for an AI
+                They’re stored on your iPhone. Four photos of your first scan are also sent to OpenAI, which draws your AI
                 portrait. The <Link href="/privacy">privacy page</Link> has the details.
               </p>
             </section>

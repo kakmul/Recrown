@@ -113,29 +113,41 @@ final class PortraitTests: XCTestCase {
 
     // MARK: - Studio
 
-    func testNothingIsSentBeforeThePersonSaysYes() async throws {
+    func testNothingIsSentBeforeThePersonAgrees() async throws {
         let scan = try Self.save(in: store)
         let service = StandIn()
         let studio = PortraitStudio(service: service, defaults: defaults)
 
         await studio.prepare(scan, in: store)?.value
         XCTAssertEqual(service.asked, [])
-        studio.give(.no)
-        await studio.prepare(scan, in: store)?.value
-        XCTAssertEqual(service.asked, [])
         XCTAssertNil(studio.pictures(of: scan).clear)
         XCTAssertEqual(studio.status(of: scan), .idle)
 
-        studio.give(.yes)
+        studio.agree()
         await studio.prepare(scan, in: store)?.value
         XCTAssertEqual(service.asked, [.clear, .fuller])
+    }
+
+    func testOnlyAFirstScanSaysThatPhotosAreSent() throws {
+        let studio = PortraitStudio(service: StandIn(), defaults: defaults)
+        XCTAssertTrue(studio.drawsNextScan(in: store))
+        _ = try Self.save(in: store)
+        XCTAssertFalse(studio.drawsNextScan(in: store))
+        XCTAssertFalse(PortraitStudio(service: nil).drawsNextScan(in: store))
+    }
+
+    func testTheAgreementNamesWhoGetsThePhotos() {
+        let words = String(PortraitAgreement.words.characters)
+        XCTAssertTrue(words.contains("By tapping Start scan, you agree"))
+        XCTAssertTrue(words.contains("OpenAI, an outside AI service"))
+        XCTAssertTrue(words.contains("fuller hair"))
     }
 
     func testTheFullerPortraitIsDrawnFromTheClearOne() async throws {
         let scan = try Self.save(in: store)
         let service = StandIn()
         let studio = PortraitStudio(service: service, defaults: defaults)
-        studio.give(.yes)
+        studio.agree()
 
         await studio.prepare(scan, in: store)?.value
 
@@ -151,14 +163,14 @@ final class PortraitTests: XCTestCase {
     func testAPortraitIsDrawnAndPaidForOnce() async throws {
         let scan = try Self.save(in: store)
         let first = PortraitStudio(service: StandIn(), defaults: defaults)
-        first.give(.yes)
+        first.agree()
         await first.prepare(scan, in: store)?.value
         XCTAssertNil(first.prepare(scan, in: store))
 
-        // The next launch reads them, and the answer, from the phone.
+        // The next launch reads them, and the agreement, from the phone.
         let service = StandIn()
         let second = PortraitStudio(service: service, defaults: defaults)
-        XCTAssertEqual(second.answer, .yes)
+        XCTAssertTrue(second.hasAgreed)
         await second.prepare(scan, in: store)?.value
         XCTAssertEqual(service.asked, [])
         XCTAssertNotNil(second.pictures(of: scan).fuller)
@@ -169,7 +181,7 @@ final class PortraitTests: XCTestCase {
         let later = try Self.save(in: store)
         let service = StandIn()
         let studio = PortraitStudio(service: service, defaults: defaults)
-        studio.give(.yes)
+        studio.agree()
 
         XCTAssertTrue(studio.covers(first, in: store))
         XCTAssertFalse(studio.covers(later, in: store))
@@ -181,7 +193,7 @@ final class PortraitTests: XCTestCase {
         let scan = try Self.save(in: store)
         let service = StandIn(failing: .fuller)
         let studio = PortraitStudio(service: service, defaults: defaults)
-        studio.give(.yes)
+        studio.agree()
 
         await studio.prepare(scan, in: store)?.value
         XCTAssertNotNil(studio.pictures(of: scan).clear)
@@ -199,22 +211,22 @@ final class PortraitTests: XCTestCase {
     func testAPictureWithABackgroundIsNotUsed() async throws {
         let scan = try Self.save(in: store)
         let studio = PortraitStudio(service: StandIn(picture: ScanSamples.jpeg(for: .front)), defaults: defaults)
-        studio.give(.yes)
+        studio.agree()
         await studio.prepare(scan, in: store)?.value
         XCTAssertNil(studio.pictures(of: scan).clear)
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.portraitURL(.clear, of: scan).path))
         guard case .failed = studio.status(of: scan) else { return XCTFail("The failure should be told.") }
     }
 
-    func testStartingOverForgetsTheAnswerAndThePictures() async throws {
+    func testStartingOverForgetsTheAgreementAndThePictures() async throws {
         let scan = try Self.save(in: store)
         let studio = PortraitStudio(service: StandIn(), defaults: defaults)
-        studio.give(.yes)
+        studio.agree()
         await studio.prepare(scan, in: store)?.value
         studio.reset()
-        XCTAssertNil(studio.answer)
+        XCTAssertFalse(studio.hasAgreed)
         XCTAssertNil(studio.pictures(of: scan).clear)
-        XCTAssertNil(PortraitStudio(service: StandIn(), defaults: defaults).answer)
+        XCTAssertFalse(PortraitStudio(service: StandIn(), defaults: defaults).hasAgreed)
     }
 
     func testABuildWithNoServiceSaysNothingAboutPortraits() throws {
@@ -222,14 +234,6 @@ final class PortraitTests: XCTestCase {
         let studio = PortraitStudio(service: nil, defaults: defaults)
         XCTAssertFalse(studio.covers(scan, in: store))
         XCTAssertNil(studio.prepare(scan, in: store))
-    }
-
-    func testThePersonIsToldWhereThePhotosGo() throws {
-        let direct = PortraitStudio(service: StandIn())
-        XCTAssertTrue(direct.route.contains("OpenAI"))
-        XCTAssertFalse(direct.route.contains("server"))
-        let base = try XCTUnwrap(PortraitRelay.baseURL(host: "example.test"))
-        XCTAssertTrue(PortraitStudio(service: RelayPortraitClient(baseURL: base)).route.contains("Recrown’s server"))
     }
 
     // MARK: - Finding the head

@@ -142,7 +142,7 @@ final class ScanTests: XCTestCase {
     func testTheAppHasNo3DServiceAndSaysWhoGetsPhotos() {
         XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "TripoAPIKey"))
         // Said on every page that shows photos: the AI portrait is what sends them anywhere.
-        XCTAssertTrue(ScanStore.privacyNote.contains("sent to OpenAI only if you ask"))
+        XCTAssertTrue(ScanStore.privacyNote.contains("four from your first scan are sent to OpenAI"))
     }
 
     // MARK: - Pictures

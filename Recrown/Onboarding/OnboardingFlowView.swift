@@ -72,13 +72,9 @@ struct OnboardingFlowView: View {
                 model.scanCanceled()
             }
         }
-        // Asked straight after the scan, so the portraits are drawn while the questions are
-        // answered and are there by the time the plan is.
-        .asksForPortrait(
-            of: model.scan,
-            in: model.scans,
-            isReady: !model.isScanning && step.rawValue > OnboardingStep.scan.rawValue
-        )
+        // The portraits are drawn while the questions are answered, and are there by the time
+        // the plan is.
+        .bringsPortraits(of: model.scan, in: model.scans)
         .onAppear {
             WindowAppearance.setDark(step.isImmersive)
         }
@@ -169,7 +165,12 @@ private struct OnboardingFooter: View {
 
     var body: some View {
         let step = model.step
+        let asksToAgree = step == .scan && PortraitStudio.shared.drawsNextScan(in: model.scans)
         VStack(spacing: 4) {
+            if asksToAgree {
+                PortraitAgreement()
+                    .padding(.bottom, 10)
+            }
             Button {
                 model.primaryTapped()
             } label: {
@@ -192,20 +193,24 @@ private struct OnboardingFooter: View {
             }
         }
         .padding(.horizontal, Theme.screenPadding)
-        .padding(.top, 16)
+        .padding(.top, asksToAgree ? AgreementBackdrop.fade : 16)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
         .background {
-            // Lets scrolling content dissolve behind the button instead of being cut off.
-            LinearGradient(
-                stops: [
-                    .init(color: Theme.bg.opacity(0), location: 0),
-                    .init(color: Theme.bg, location: 0.28),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea(edges: .bottom)
+            if asksToAgree {
+                AgreementBackdrop(color: Theme.bg)
+            } else {
+                // Lets scrolling content dissolve behind the button instead of being cut off.
+                LinearGradient(
+                    stops: [
+                        .init(color: Theme.bg.opacity(0), location: 0),
+                        .init(color: Theme.bg, location: 0.28),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .bottom)
+            }
         }
     }
 }

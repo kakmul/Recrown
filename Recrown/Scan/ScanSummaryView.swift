@@ -96,7 +96,7 @@ struct ScanSummaryView: View {
             appeared = true
         }
         .sensoryFeedback(.selection, trigger: angle)
-        .asksForPortrait(of: scan, in: store, isReady: appeared)
+        .bringsPortraits(of: scan, in: store)
     }
 
     private static func loadImages(of scan: Scan, from store: ScanStore) async -> [ScanAngle: UIImage] {

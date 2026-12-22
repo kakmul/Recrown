@@ -23,7 +23,7 @@ Semuanya ada di `lib/site.ts`:
 
 ## Privacy dan Support
 
-Isinya ditulis dari perilaku app tanpa 3D per 22 Desember 2026: foto disimpan di iPhone, dan empat foto scan pertama dikirim ke OpenAI hanya kalau orangnya setuju dibuatkan potret AI. Kalau app berubah (server, layanan AI, analytics), teks di `app/(help)/` ikut diubah.
+Isinya ditulis dari perilaku app tanpa 3D per 22 Desember 2026: foto disimpan di iPhone, dan empat foto scan pertama dikirim ke OpenAI begitu scan itu selesai, untuk potret AI. App menulisnya tepat di atas tombol Start scan. Kalau app berubah (server, layanan AI, analytics), teks di `app/(help)/` ikut diubah.
 
 ## Deploy ke Vercel
 

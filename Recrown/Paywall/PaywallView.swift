@@ -72,13 +72,7 @@ struct PaywallView: View {
         .onAppear {
             appeared = true
         }
-        .task {
-            // Brings the portraits back after a launch. It never asks here: the offer is no
-            // place for another question.
-            if let scan {
-                PortraitStudio.shared.prepare(scan, in: scans)
-            }
-        }
+        .bringsPortraits(of: scan, in: scans)
         .task {
             if store.loadState == .unavailable {
                 await store.loadPlans()

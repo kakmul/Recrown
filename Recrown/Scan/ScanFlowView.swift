@@ -56,6 +56,8 @@ struct ScanFlowView: View {
 
     @State private var model: ScanModel
     @State private var confirmsLeaving = false
+    /// True for a first scan, whose photos are sent to have the portraits drawn.
+    private let sendsPhotos: Bool
 
     init(
         store: ScanStore = .shared,
@@ -64,8 +66,14 @@ struct ScanFlowView: View {
         onCancel: @escaping () -> Void
     ) {
         let model = ScanModel(store: store)
-        model.onFinish = onFinish
+        model.onFinish = { scan in
+            // Sent at once, so the portraits are ready by the time a page shows them. Does
+            // nothing for a later scan.
+            PortraitStudio.shared.prepare(scan, in: store)
+            onFinish(scan)
+        }
         _model = State(initialValue: model)
+        sendsPhotos = PortraitStudio.shared.drawsNextScan(in: store)
         self.showsIntro = showsIntro
         self.onCancel = onCancel
     }
@@ -74,7 +82,7 @@ struct ScanFlowView: View {
         ZStack {
             ImmersiveBackdrop()
             if showsIntro && model.phase == .intro {
-                ScanIntro(onStart: model.begin, onSkip: onCancel)
+                ScanIntro(sendsPhotos: sendsPhotos, onStart: begin, onSkip: onCancel)
                     .transition(.opacity)
             } else {
                 ScanCapture(model: model, onClose: close)
@@ -86,7 +94,7 @@ struct ScanFlowView: View {
         .darkWindow()
         .onAppear {
             if !showsIntro {
-                model.begin()
+                begin()
             }
         }
         .alert(
@@ -109,6 +117,15 @@ struct ScanFlowView: View {
         }
     }
 
+    /// The start button was tapped, here or on the page that opened this. Both say above it
+    /// where a first scan's photos go.
+    private func begin() {
+        if sendsPhotos {
+            PortraitStudio.shared.agree()
+        }
+        model.begin()
+    }
+
     private func close() {
         if model.shots.isEmpty {
             onCancel()
@@ -122,12 +139,15 @@ struct ScanFlowView: View {
 
 /// What the scan asks for: the five views and how to get good photos of them.
 struct ScanIntroContent: View {
-    private let tips: [(symbol: String, text: String)] = [
+    /// True where `PortraitAgreement` stands below and says the rest about the photos.
+    var hasAgreement = PortraitStudio.shared.drawsNextScan(in: .shared)
+
+    private var tips: [(symbol: String, text: String)] { [
         (symbol: "sun.max", text: "Stand in bright, even light."),
         (symbol: "comb", text: "Dry hair, worn the way you usually wear it."),
         (symbol: "mappin.and.ellipse", text: "Same spot each time makes scans easier to compare."),
-        (symbol: "lock", text: ScanStore.privacyNote),
-    ]
+        (symbol: "lock", text: hasAgreement ? ScanStore.storageNote : ScanStore.privacyNote),
+    ] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -199,12 +219,13 @@ struct ScanIntroContent: View {
 
 /// The introduction with its own buttons, shown before the camera is.
 private struct ScanIntro: View {
+    let sendsPhotos: Bool
     var onStart: () -> Void
     var onSkip: () -> Void
 
     var body: some View {
         ScrollView {
-            ScanIntroContent()
+            ScanIntroContent(hasAgreement: sendsPhotos)
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.top, 28)
                 .padding(.bottom, 28)
@@ -213,25 +234,33 @@ private struct ScanIntro: View {
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 4) {
+                if sendsPhotos {
+                    PortraitAgreement()
+                        .padding(.bottom, 10)
+                }
                 Button("Start scan", action: onStart)
                     .buttonStyle(PrimaryButtonStyle())
                 Button("Not now", action: onSkip)
                     .buttonStyle(QuietButtonStyle())
             }
             .padding(.horizontal, Theme.screenPadding)
-            .padding(.top, 16)
+            .padding(.top, sendsPhotos ? AgreementBackdrop.fade : 16)
             .padding(.bottom, 10)
             .background {
-                // Lets the list dissolve behind the buttons instead of being cut off.
-                LinearGradient(
-                    stops: [
-                        .init(color: Theme.stage.opacity(0), location: 0),
-                        .init(color: Theme.stage, location: 0.28),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea(edges: .bottom)
+                if sendsPhotos {
+                    AgreementBackdrop(color: Theme.stage)
+                } else {
+                    // Lets the list dissolve behind the buttons instead of being cut off.
+                    LinearGradient(
+                        stops: [
+                            .init(color: Theme.stage.opacity(0), location: 0),
+                            .init(color: Theme.stage, location: 0.28),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .bottom)
+                }
             }
         }
     }

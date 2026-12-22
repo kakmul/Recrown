@@ -94,9 +94,12 @@ nonisolated struct ScanStore: Sendable {
         root: URL.applicationSupportDirectory.appending(path: "Scans", directoryHint: .isDirectory)
     )
 
+    /// The part of the note below that holds for every photo.
+    static let storageNote = "Your photos are stored on this iPhone."
+
     /// Where the photos are, said to the person. The one thing that sends a photo anywhere is
-    /// `PortraitStudio`, after they have said yes to it.
-    static let privacyNote = "Your photos are stored on this iPhone. They’re sent to OpenAI only if you ask for an AI portrait."
+    /// `PortraitStudio`, after they have agreed to it.
+    static let privacyNote = storageNote + " Only four from your first scan are sent to OpenAI, to draw your AI portrait."
 
     /// Writes the photos and their description, and hands back the scan they make up.
     func save(_ shots: [ScanAngle: Shot], date: Date = .now) throws -> Scan {

@@ -245,7 +245,7 @@ struct RootView: View {
 ///   `-mockStore plus` has Recrown Plus already active.
 /// - `-mockPortraits ready` (or `slow`, `fail`) replaces the AI picture service with a
 ///   stand-in that sends nothing and hands back the example head. With
-///   `-mockPortraitAnswer yes` (or `no`) the question about it counts as answered.
+///   `-mockPortraitAgreed YES` it draws from a scan that is already there.
 /// - `-debugShots YES` writes a picture of the screen to `Library/Caches/shots`, for looking
 ///   at a page without the phone's screen.
 enum DebugOptions {
