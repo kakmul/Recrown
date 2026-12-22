@@ -1,0 +1,17 @@
+# Local secrets, never to be committed.
+Config/Secrets.xcconfig
+
+# Xcode
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+DerivedData/
+build/
+
+# macOS
+.DS_Store
+*.swp
+*~
+
+# MCP server log
+mcp-server.log
