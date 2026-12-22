@@ -24,6 +24,10 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Recrown uses the camera to photograph your hair and scalp for your scans.</string>
+	<key>OpenAIAPIKey</key>
+	<string>$(OPENAI_API_KEY)</string>
+	<key>ScanServiceHost</key>
+	<string>$(SCAN_SERVICE_HOST)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

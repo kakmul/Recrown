@@ -1,13 +1,20 @@
 import { readObject } from "@/lib/relay/body";
 import { identify, Refusal } from "@/lib/relay/caller";
 import { count } from "@/lib/relay/limits";
-import { views } from "@/lib/relay/prompts";
+import { cutouts, views } from "@/lib/relay/prompts";
 
 /** A picture can take a couple of minutes to draw. */
 export const maxDuration = 300;
 
 /** A JPEG in base64: the first three bytes of the file are always the same. */
 const jpeg = /^\/9j\/[A-Za-z0-9+/]+={0,2}$/;
+
+/** A WebP in base64, which starts with "RIFF". A portrait that is drawn again comes in as one. */
+const webp = /^UklGR[A-Za-z0-9+/]+={0,2}$/;
+
+function dataUrl(picture: string) {
+  return `data:image/${picture.startsWith("UklGR") ? "webp" : "jpeg"};base64,${picture}`;
+}
 
 /**
  * Has OpenAI draw one view of a head from a scan's photos, with the key that stays on this
@@ -24,7 +31,7 @@ export async function POST(request: Request) {
       !Array.isArray(photos) ||
       photos.length < 1 ||
       photos.length > 5 ||
-      !photos.every((photo): photo is string => typeof photo === "string" && jpeg.test(photo))
+      !photos.every((photo): photo is string => typeof photo === "string" && (jpeg.test(photo) || webp.test(photo)))
     ) {
       throw new Refusal(400, "Recrown’s server couldn’t read this request.");
     }
@@ -38,11 +45,12 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: "gpt-image-2.6-sunburst",
         prompt,
-        images: photos.map((photo) => ({ image_url: `data:image/jpeg;base64,${photo}` })),
+        images: photos.map((photo) => ({ image_url: dataUrl(photo) })),
         size: "1024x1536",
         quality: "high",
-        output_format: "jpeg",
-        background: "opaque",
+        ...(cutouts.has(view as string)
+          ? { output_format: "webp", output_compression: 95, background: "transparent" }
+          : { output_format: "jpeg", background: "opaque" }),
         n: 1,
       }),
       signal: AbortSignal.timeout(285_000),

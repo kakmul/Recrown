@@ -21,6 +21,9 @@ struct PaywallView: View {
 
     var profile: UserProfile?
     var entry: Entry = .upgrade
+    /// The person's first scan, whose portraits the comparison shows once they are drawn.
+    var scan: Scan?
+    var scans = ScanStore.shared
     /// Called when the paywall should go away, whether or not anything was bought.
     var onClose: () -> Void
 
@@ -70,6 +73,13 @@ struct PaywallView: View {
             appeared = true
         }
         .task {
+            // Brings the portraits back after a launch. It never asks here: the offer is no
+            // place for another question.
+            if let scan {
+                PortraitStudio.shared.prepare(scan, in: scans)
+            }
+        }
+        .task {
             if store.loadState == .unavailable {
                 await store.loadPlans()
             }
@@ -87,7 +97,7 @@ struct PaywallView: View {
         return GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
-                    HeadComparisonView(bleed: 90)
+                    HeadComparisonView(portraits: PortraitStudio.shared.pictures(of: scan), bleed: 90)
                         .frame(height: min(max(geo.size.height * 0.26, 130), 230))
                         .frame(maxWidth: .infinity)
                         .reveal(appeared, delay: 0)

@@ -39,7 +39,7 @@ const questions = [
   {
     ask: "Do my photos leave my iPhone?",
     answer:
-      "Recrown doesn’t upload them. They’re stored in the app, and the light and focus check runs on the iPhone itself. If you back up your iPhone, the backup includes them.",
+      "Only if you ask for an AI portrait. The app offers one after your first scan, and if you say yes, four photos go to OpenAI, which draws it. Otherwise they’re stored in the app, and the light and focus check runs on the iPhone itself. If you back up your iPhone, the backup includes them.",
   },
   {
     ask: "Can I delete my scans?",

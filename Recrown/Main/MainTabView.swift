@@ -146,7 +146,7 @@ struct MainTabView: View {
             }
         }
         .fullScreenCover(isPresented: $main.showsPaywall) {
-            PaywallView(profile: profile, entry: .upgrade) {
+            PaywallView(profile: profile, entry: .upgrade, scan: main.baseline, scans: main.store) {
                 main.showsPaywall = false
             }
         }

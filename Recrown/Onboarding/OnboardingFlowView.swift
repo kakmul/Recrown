@@ -72,6 +72,13 @@ struct OnboardingFlowView: View {
                 model.scanCanceled()
             }
         }
+        // Asked straight after the scan, so the portraits are drawn while the questions are
+        // answered and are there by the time the plan is.
+        .asksForPortrait(
+            of: model.scan,
+            in: model.scans,
+            isReady: !model.isScanning && step.rawValue > OnboardingStep.scan.rawValue
+        )
         .onAppear {
             WindowAppearance.setDark(step.isImmersive)
         }

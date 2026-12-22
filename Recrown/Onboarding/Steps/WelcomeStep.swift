@@ -22,10 +22,6 @@ struct WelcomeStep: View {
             // The body carries on behind the headline and melts into the stage there.
             HeadPicture(bleed: 170)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottom) {
-                    StageTag.example
-                        .padding(.bottom, 4)
-                }
                 .opacity(appeared ? 1 : 0)
                 .scaleEffect(appeared ? 1 : 0.94)
 

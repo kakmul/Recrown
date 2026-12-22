@@ -18,12 +18,11 @@ struct BuildingStep: View {
         VStack(spacing: 0) {
             Spacer(minLength: 12)
 
-            // The person's own photo, once there is a scan.
+            // The person's own portrait or photo, once there is a scan.
             if let scan = model.scan {
-                ScanStagePhoto(scan: scan, angle: scan.cover, store: model.scans, isScanning: true)
+                PortraitStage(scan: scan, store: model.scans, bleed: 100)
                     .frame(maxWidth: .infinity)
-                    .frame(maxHeight: 300)
-                    .padding(.bottom, 12)
+                    .frame(maxHeight: 320)
             } else {
                 HeadPicture(bleed: 100)
                     .frame(maxWidth: .infinity)

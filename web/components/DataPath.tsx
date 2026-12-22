@@ -10,8 +10,8 @@ const stops = [
     what: "If you back up your iPhone, the backup includes your scans. Apple keeps it, or the computer you back up to.",
   },
   {
-    where: "Recrown",
-    what: "Gets none of it. The app doesn’t upload your photos, your answers or your routine log.",
+    where: "OpenAI",
+    what: "Gets four photos of your first scan, and only if you say yes to an AI portrait. Say no and nothing is sent.",
   },
 ];
 
@@ -22,7 +22,7 @@ export function DataPath() {
         <h2 id="data-title">Where your photos go.</h2>
         <p className="lede">
           They’re pictures of your own head, so you should know. Recrown stores them on your iPhone and checks their light
-          and focus there too. They aren’t sent to us or to any AI service.
+          and focus there too. They go to an outside service only if you ask for an AI portrait.
         </p>
       </div>
       <ol className={s.path}>

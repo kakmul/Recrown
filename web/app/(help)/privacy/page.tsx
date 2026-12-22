@@ -6,14 +6,19 @@ import s from "../help.module.css";
 export const metadata = helpMetadata(
   "/privacy",
   "Privacy",
-  "What Recrown stores on your iPhone, what it doesn’t send anywhere, and how to delete it.",
+  "What Recrown stores on your iPhone, what goes to OpenAI if you ask for an AI portrait, and how to delete it.",
 );
 
 const places = [
   {
     what: "The five photos of a scan",
-    who: "Your iPhone only",
+    who: "Your iPhone",
     kept: "Until you delete them.",
+  },
+  {
+    what: "If you ask for an AI portrait: four photos of your first scan, and the two pictures drawn from them",
+    who: "Your iPhone and OpenAI",
+    kept: "On your iPhone until you delete them. At OpenAI, normally up to 30 days.",
   },
   {
     what: "Your name, answers, plan and routine log",
@@ -34,8 +39,8 @@ export default function Privacy() {
       <div className={s.top}>
         <h1>Privacy</h1>
         <p className="lede">
-          Recrown keeps your scans on your iPhone and doesn’t upload them. This page says what is stored there, what Apple
-          handles, and how to delete your data.
+          Recrown keeps your scans on your iPhone. Photos are sent to one outside service, OpenAI, and only if you ask for
+          an AI portrait. This page says what is stored, what is sent, and how to delete your data.
         </p>
         <p className="note">Last updated {site.privacyUpdated}</p>
       </div>
@@ -66,7 +71,7 @@ export default function Privacy() {
           <div className={s.text}>
             <p>Recrown has no account. These are stored in the app on your iPhone:</p>
             <ul>
-              <li>your scan photos</li>
+              <li>your scan photos, and your AI portraits if you asked for them</li>
               <li>the name you enter</li>
               <li>
                 your answers about yourself and your hair, such as your age range, gender, hair loss, family history,
@@ -89,14 +94,46 @@ export default function Privacy() {
           <h2>What Recrown sends</h2>
           <div className={s.text}>
             <p>
-              The app doesn’t send your photos, your name, your answers, your plan or your routine log to us or to anyone
-              else. No AI service is involved.
+              After your first scan the app asks whether you’d like an AI portrait. If you say no, no photo is sent
+              anywhere, and the rest of the app works the same. Later scans are never sent.
+            </p>
+            <p>
+              If you say yes, four photos of that first scan go to <strong>OpenAI</strong>: front, both sides and top. It
+              draws two pictures of you from them: a clear portrait, and an illustration of you with fuller hair. The
+              illustration is not a prediction.
+            </p>
+            <p>
+              They go through Recrown’s own server, which runs at Vercel. It passes the photos on, brings the pictures back
+              and keeps no copy of either. Along with them the app sends the App Store’s signed record of your copy of
+              Recrown, so the server can tell the app from anyone else. That record holds an identifier for your copy, not
+              your name. The server uses it to count the pictures drawn in a day.
+            </p>
+            <p>
+              Before a photo is sent, the app saves it afresh, which removes details such as where it was taken. The app
+              never sends your name, your answers, your plan or your routine log. As with any internet connection, Vercel
+              can see your IP address when the photos are sent. These services may process data outside the country you
+              live in. OpenAI does this work under our account with it.
             </p>
             <p>
               The app checks the light and focus of each photo on the iPhone itself. Your face is in these pictures.
               Recrown doesn’t use them to recognize or identify you.
             </p>
             <p>The app does ask Apple about your subscription. That’s covered under Purchases and Apple.</p>
+          </div>
+        </section>
+
+        <section className={s.row} id="openai">
+          <h2>How long OpenAI keeps it</h2>
+          <div className={s.text}>
+            <p>
+              OpenAI keeps logs to look for misuse, normally for up to 30 days. They can include the photos and the
+              portraits. It can keep them longer when the law requires it or to protect people from harm. It also scans
+              images for child sexual abuse material and keeps any that are flagged for review. By default, OpenAI doesn’t
+              train its models on data sent this way.
+            </p>
+            <p>
+              <a href="https://developers.openai.com/api/docs/guides/your-data">How OpenAI handles this data</a>
+            </p>
           </div>
         </section>
 
@@ -118,7 +155,9 @@ export default function Privacy() {
             </ul>
             <p>
               This doesn’t reach older backups of your iPhone. You delete those with Apple, or on the computer that holds
-              them.
+              them. It doesn’t reach copies OpenAI still holds either. To ask about those, write to{" "}
+              <ContactEmail subject="Delete my scan data" /> with the date and time you asked for the portrait, and we’ll do
+              what we can to have them removed. Your name isn’t sent with the photos, so the time is what helps us find them.
             </p>
             <p>Deleting your data or the app doesn’t cancel a subscription. You do that in your Apple Account settings.</p>
           </div>

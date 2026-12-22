@@ -4,7 +4,7 @@ Next.js (App Router). Semua halaman dirender statis.
 
 > **Isi website ini untuk app tanpa 3D (branch `without-3d`). Jangan di-deploy sebelum build tanpa 3D menggantikan build TestFlight 1.0 (1).** Build itu masih versi 3D dan mengirim foto, jadi halaman privasi baru belum benar untuknya.
 >
-> `app/api/portraits`, `app/api/tripo` dan `lib/relay` hanya dipakai build 3D itu. App tanpa 3D tidak memanggilnya. Hapus, bersama kunci OpenAI dan Tripo di Vercel, setelah build 3D tidak dipakai lagi.
+> App tanpa 3D memakai `app/api/portraits` untuk dua gambar potret AI (`clear` dan `fuller`), jadi **build rilisnya baru bisa membuat potret setelah versi ini di-deploy**. `app/api/tripo` dan tampilan `front`, `left`, `right`, `back` di `lib/relay/prompts.ts` hanya dipakai build 3D. Hapus itu, bersama kunci Tripo di Vercel, setelah build 3D tidak dipakai lagi. Kunci OpenAI tetap diperlukan.
 
 ```bash
 npm install
@@ -23,7 +23,7 @@ Semuanya ada di `lib/site.ts`:
 
 ## Privacy dan Support
 
-Isinya ditulis dari perilaku app tanpa 3D per 22 Desember 2026: foto disimpan di iPhone dan tidak dikirim ke mana pun. Kalau app berubah (server, layanan AI, analytics), teks di `app/(help)/` ikut diubah.
+Isinya ditulis dari perilaku app tanpa 3D per 22 Desember 2026: foto disimpan di iPhone, dan empat foto scan pertama dikirim ke OpenAI hanya kalau orangnya setuju dibuatkan potret AI. Kalau app berubah (server, layanan AI, analytics), teks di `app/(help)/` ikut diubah.
 
 ## Deploy ke Vercel
 

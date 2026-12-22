@@ -63,7 +63,7 @@ MADE FOR YOU IF
 • You want dated photos to show your dermatologist
 
 YOUR DATA
-There's no account to create. Your scans, plan and routine log are stored on your iPhone, and you can delete them at any time. Recrown doesn't upload your photos.
+There's no account to create. Your scans, plan and routine log are stored on your iPhone, and you can delete them at any time. Four photos of your first scan are sent to OpenAI only if you say yes to an AI portrait.
 
 RECROWN PLUS
 Recrown is free to download and your first scan is included. A Recrown Plus subscription is needed to go on from there: the routine log, new scans and comparisons. Choose yearly or monthly. The yearly plan starts with a 7-day free trial for new subscribers.
@@ -122,7 +122,7 @@ Nama grup: Recrown Plus. Deskripsi lama ("Unlimited 3D scans, comparisons and tr
 | What's New | Tidak ada untuk versi pertama |
 | Regulated medical device | Harus dideklarasikan untuk kategori Health & Fitness. Usulan: bukan alat medis, karena app tidak mendiagnosis atau mengobati. Keputusan akhirnya di kamu. |
 
-**App Privacy:** usulan "Data Not Collected". App tanpa 3D tidak mengirim foto, jawaban, atau log ke mana pun, dan tidak berisi analytics atau iklan. Ini hanya benar untuk build tanpa 3D: build TestFlight 1.0 (1) masih mengirim foto.
+**App Privacy:** isi "Photos or Videos", tujuan "App Functionality", tidak untuk tracking, karena empat foto dikirim ke OpenAI kalau orangnya setuju dibuatkan potret AI. Kode tidak berisi analytics atau iklan, dan jawaban onboarding tidak dikirim ke mana pun. Status "linked to user" bergantung pada kebijakan penyimpanan OpenAI, jadi cek dulu sebelum menjawab.
 
 **Age rating:** jawab apa adanya. App menyebut obat dan perawatan rambut, jadi bagian informasi medis atau perawatan jangan diisi "None".
 
@@ -139,7 +139,8 @@ HOW TO TEST
 5. The next scan opens when it is due (2 weeks, 1 month or 3 months after the last one, as chosen in Profile). This is intended.
 
 PHOTOS
-The photos are stored on the device. The app does not upload them and uses no third-party AI service. The light and focus check runs on the device.
+The photos are stored on the device, and the light and focus check runs there. After the first scan the app asks whether the user wants an AI portrait. Only if they tap "Send photos to OpenAI" are four photos of that scan sent, through our own server, to OpenAI, which draws a clear portrait and an illustration of the user with fuller hair. The app names OpenAI before anything is sent. If they tap "Not now", nothing is sent and the app works the same.
+The illustration appears on the offer screen as "Month 6" under the words "Illustration only, not a real result." It is not a prediction.
 
 HEALTH
 The app does not measure hair density and does not diagnose or treat any condition. The routine is a log of what the user ticks off. It gives no treatment advice.
@@ -151,10 +152,10 @@ Recrown Plus is offered yearly (7-day free trial) and monthly. "Restore purchase
 ## Yang harus beres sebelum submit
 
 1. **Teks paywall dan onboarding sudah cocok dengan app** (22 Desember 2026): tidak ada lagi janji kepadatan rambut, tren per zona, atau scan tanpa batas. Gambar "Month 1" dan "Month 6" di paywall masih memperlihatkan rambut lebih lebat, dengan tulisan "Illustration only, not a real result."
-2. ~~Belum ada persetujuan untuk mengirim foto ke AI pihak ketiga.~~ Tidak berlaku lagi: app tanpa 3D tidak mengirim foto.
+2. ~~Belum ada persetujuan untuk mengirim foto ke AI pihak ketiga.~~ Beres: app bertanya dulu, menyebut OpenAI, dan tidak mengirim apa pun kalau dijawab "Not now".
 3. **Privacy policy sudah terbit** di https://recrown-five.vercel.app/privacy dan terbuka dari dalam app (`AppLinks.privacy`). URL-nya belum diisi di App Store Connect.
 4. **Halaman support sudah terbit** di https://recrown-five.vercel.app/support. URL-nya belum diisi di App Store Connect.
-5. ~~API key OpenAI dan Tripo ikut di dalam app rilis.~~ Tidak berlaku lagi: app tanpa 3D tidak memakai API key.
+5. **Server untuk potret AI harus di-deploy dulu.** Build rilis tidak membawa API key; permintaannya lewat `web/app/api/portraits`, dan versi yang tayang belum mengenal potret baru.
 6. **Produk subscription belum dibuat di App Store Connect.** App-nya sendiri sudah ada sejak 22 Desember 2026 (Apple ID `6850541370`, bundle ID `com.recrown.app`, SKU `recrown-ios`). Yang sudah terisi: nama, subtitle, kategori, promo text, deskripsi, keywords dan screenshot. Yang belum: support URL, privacy policy URL, copyright, catatan review, kontak review, age rating, App Privacy, harga dan build. Baris privacy policy belum ikut di deskripsi yang diunggah. URL-nya sekarang ada, jadi tinggal ditambahkan.
 7. **Hak atas wajah di gambar contoh belum dipastikan.** Kepala itu tampil di app, di website dan di screenshot.
 8. **Merek dagang "Recrown" belum dicek.**

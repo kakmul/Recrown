@@ -92,12 +92,9 @@ struct ScanExplainerStep: View {
     private var picture: some View {
         if let scan {
             VStack(spacing: 14) {
-                ScanStagePhoto(scan: scan, angle: scan.cover, store: store, isScanning: true)
-                    .frame(height: 280)
-                    .overlay(alignment: .bottom) {
-                        StageTag(text: "Your scan", symbol: "checkmark.seal")
-                            .padding(.bottom, 12)
-                    }
+                PortraitStage(scan: scan, store: store, bleed: 50)
+                    .frame(height: 300)
+                PortraitNote(scan: scan, store: store)
                 ScanStrip(scan: scan, store: store, spacing: 8, cornerRadius: 10)
                     .frame(height: 72)
             }

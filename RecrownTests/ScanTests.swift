@@ -139,11 +139,10 @@ final class ScanTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
     }
 
-    func testTheAppCarriesNoKeyAndNoServer() {
-        // "Recrown doesn’t upload them" is said to the person on several screens.
-        for name in ["TripoAPIKey", "OpenAIAPIKey", "ScanServiceHost"] {
-            XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: name), name)
-        }
+    func testTheAppHasNo3DServiceAndSaysWhoGetsPhotos() {
+        XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "TripoAPIKey"))
+        // Said on every page that shows photos: the AI portrait is what sends them anywhere.
+        XCTAssertTrue(ScanStore.privacyNote.contains("sent to OpenAI only if you ask"))
     }
 
     // MARK: - Pictures

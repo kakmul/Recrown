@@ -86,7 +86,7 @@ struct RootView: View {
                 }
                 .transition(.opacity)
             } else if followUp == .offer {
-                PaywallView(profile: profile, entry: .afterOnboarding) {
+                PaywallView(profile: profile, entry: .afterOnboarding, scan: summaryScan) {
                     show(nil)
                 }
                 .transition(.opacity)
@@ -214,6 +214,7 @@ struct RootView: View {
 
     /// Clears everything the app keeps on this phone and shows the onboarding again.
     private func restartOnboarding() {
+        PortraitStudio.shared.reset()
         ScanStore.shared.clear()
         ProfileStore.clear()
         RoutineStore.clearSaved()
@@ -242,6 +243,9 @@ struct RootView: View {
 /// - `-mockStore ready` (or `noTrial`, `loading`, `unavailable`) replaces the App Store
 ///   with stand-in plans, for looking at the paywall without a StoreKit configuration.
 ///   `-mockStore plus` has Recrown Plus already active.
+/// - `-mockPortraits ready` (or `slow`, `fail`) replaces the AI picture service with a
+///   stand-in that sends nothing and hands back the example head. With
+///   `-mockPortraitAnswer yes` (or `no`) the question about it counts as answered.
 /// - `-debugShots YES` writes a picture of the screen to `Library/Caches/shots`, for looking
 ///   at a page without the phone's screen.
 enum DebugOptions {

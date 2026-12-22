@@ -1,3 +1,15 @@
 // Build settings for the Recrown app, in every configuration.
-//
-// There are no keys here: the app sends no photo anywhere and calls no paid service.
+
+// The OpenAI API key the two portraits of a first scan are drawn with. Set it in
+// Secrets.xcconfig, next to this file, which is kept out of version control.
+OPENAI_API_KEY =
+
+// Recrown's own server, which passes the photos on to OpenAI and keeps the key. Only the host
+// name: two slashes would start a comment here. A build without the key above, and every
+// release build, uses this server.
+SCAN_SERVICE_HOST = recrown-five.vercel.app
+
+#include? "Secrets.xcconfig"
+
+// A release build never carries the key, whatever Secrets.xcconfig says.
+OPENAI_API_KEY[config=Release] =
