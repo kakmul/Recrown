@@ -15,7 +15,7 @@
   color: #554d42;
 }
 
-/* One line from the phone, out to the two services and back. */
+/* One line from the phone to its backup, ending at us with nothing. */
 .path {
   display: grid;
   grid-template-columns: 1.25fr 1fr 1fr;

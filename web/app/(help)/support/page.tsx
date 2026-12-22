@@ -7,7 +7,7 @@ import s from "../help.module.css";
 export const metadata = helpMetadata(
   "/support",
   "Support",
-  "Help with scans, 3D models, subscriptions and your data in Recrown, and how to reach us.",
+  "Help with scans, subscriptions and your data in Recrown, and how to reach us.",
 );
 
 export default function Support() {
@@ -47,26 +47,6 @@ export default function Support() {
               <p>
                 In Profile, check that Scan reminders is on. Then check that your iPhone’s settings allow notifications
                 from Recrown. The reminder comes at 10 in the morning on the day a scan is due.
-              </p>
-            </section>
-          </div>
-        </section>
-
-        <section className={s.row} id="model">
-          <h2>3D model</h2>
-          <div className={s.text}>
-            <section>
-              <h3>My model is taking a long time</h3>
-              <p>
-                It usually takes a few minutes. Stay online and keep the app open. If you closed it, open it again and it
-                picks up where it left off. If the app says the model couldn’t be built, tap Try again.
-              </p>
-            </section>
-            <section>
-              <h3>The model doesn’t look quite like me</h3>
-              <p>
-                AI draws the portraits it’s built from, so details can differ, including your hair. Compare your photos to
-                see what has changed, not the model.
               </p>
             </section>
           </div>
@@ -119,8 +99,8 @@ export default function Support() {
             <section>
               <h3>Where do my photos go?</h3>
               <p>
-                To OpenAI and Tripo, to build your 3D model. The <Link href="/privacy">privacy page</Link> has the
-                details.
+                They’re stored on your iPhone, and Recrown doesn’t upload them. The{" "}
+                <Link href="/privacy">privacy page</Link> has the details.
               </p>
             </section>
           </div>

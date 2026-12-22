@@ -23,7 +23,7 @@ File ada di `AppStore/screenshots/en-US-v2/` (1320 × 2868) dan `en-US-v2-medium
 
 | No | Judul | Keyword |
 |---|---|---|
-| 1 | Track hair loss in 3D | hair loss tracker, 3d hair scan |
+| 1 | Track hair loss, photo by photo | hair loss tracker, hair loss |
 | 2 | Hair growth photos, then and now | hair growth, before and after |
 | 3 | A guided hair scan, every angle | hair scan, hair scanner |
 | 4 | Minoxidil routine and hair calendar | minoxidil, hair routine, hair calendar |

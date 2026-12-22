@@ -3,6 +3,8 @@
 Disusun 22 Desember 2026 dari riset keyword dan 216 review jelek kompetitor (`AppStore/research/`).
 Menggantikan nama, subtitle, keywords, promo text dan deskripsi di `listing-en-US.md`. Bagian lain di file itu tetap berlaku.
 
+Teks ini untuk app **tanpa 3D** (branch `without-3d`). Draf yang sudah diunggah ke App Store Connect masih versi 3D (lihat commit `4fc7163`). Ganti bersamaan dengan build tanpa 3D, jangan lebih dulu.
+
 ## Nama (maks. 30 karakter)
 
 ```text name
@@ -12,7 +14,7 @@ Recrown: Hair Loss Tracker
 ## Subtitle (maks. 30 karakter)
 
 ```text subtitle
-Hair Growth Photos & 3D Scan
+Hair Growth Photos & Hair Scan
 ```
 
 Pasangan cadangan, kalau nanti mau mengejar "hair growth tracker" di judul:
@@ -22,37 +24,36 @@ Recrown: Hair Growth Tracker
 ```
 
 ```text subtitle-alt
-Hair Loss Photos & 3D Scan
+Hair Loss Photos & Hair Scan
 ```
 
 ## Keywords (maks. 100 byte)
 
 ```text keywords
-hairline,scanner,balding,minoxidil,progress,routine,journal,transplant,calendar,thinning,regrowth,ai
+hairline,scanner,balding,minoxidil,progress,routine,journal,transplant,calendar,thinning,regrowth
 ```
+
+`ai` dicabut karena app tanpa 3D tidak memakai AI.
 
 ## Promotional text (maks. 170 karakter)
 
 ```text promo
-Your first scan is included: five guided photos and a 3D model of your head. No account to create, no friends to invite. See it first, then decide on Plus.
+Your first scan is included: five guided photos, stored on your iPhone. No account to create, no friends to invite. See it first, then decide on Plus.
 ```
 
 ## Description (maks. 4000 karakter)
 
 ```text description
-See your first hair scan before you decide on a subscription. Five guided photos and a 3D model of your head are included, with no account to create and no friends to invite.
+See your first hair scan before you decide on a subscription. Your first five guided photos are included, with no account to create and no friends to invite.
 
 Recrown is a hair loss tracker that keeps a dated photo record of your hair. Scan it, keep up your routine, and compare now with then.
 
 WHAT'S INCLUDED AND WHAT'S IN PLUS
-• Included: your first scan, with its five photos and 3D model
+• Included: your first scan, with all five photos
 • Recrown Plus, a paid subscription: new scans, side-by-side comparisons, the routine log and the calendar
 
 A GUIDED HAIR SCAN
 Take five photos: front, both sides, top and back. Recrown checks the light and focus of each one. If a photo is worth retaking, it tells you which one and why. Retake it or use it anyway, it's your call.
-
-SEE IT IN 3D
-Get a 3D model of your head that you can turn and zoom.
 
 HAIR GROWTH PHOTOS, THEN AND NOW
 Pick any two scans, choose a view, and drag the divider from one photo to the other. Your progress photos are shown the way you took them.
@@ -73,11 +74,8 @@ MADE FOR YOU IF
 • You've had a hair transplant and want to follow it in photos
 • You want a hair journal with dated photos to show your dermatologist
 
-ABOUT THE 3D MODEL
-The model is built from portraits that AI draws from your photos, so details can differ from how you really look. Use it to look around, and use your own photos to compare.
-
-YOUR DATA
-No account and no ads. Your scans, plan and routine log are stored on your iPhone. With Plus, you can delete a later scan on its own, or all your data at once, inside the app. Deleting the app removes its data from your iPhone. To build your 3D model, your photos are sent to OpenAI, and the portraits drawn from them are sent to Tripo.
+YOUR PHOTOS STAY WITH YOU
+No account and no ads. Your scans, plan and routine log are stored on your iPhone. Recrown doesn't upload your photos: even the light and focus check runs on the iPhone itself. With Plus, you can delete a later scan on its own, or all your data at once, inside the app. Deleting the app removes its data from your iPhone.
 
 RECROWN PLUS
 Choose yearly or monthly. The yearly plan starts with a 7-day free trial for new subscribers.

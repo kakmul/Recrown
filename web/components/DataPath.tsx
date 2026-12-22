@@ -6,12 +6,12 @@ const stops = [
     what: "Your scans, your plan and your routine log are stored here. There’s no account to create, and you can delete it all at any time.",
   },
   {
-    where: "OpenAI",
-    what: "Gets the five photos of a scan and draws four portraits from them: front, both sides and back.",
+    where: "Your backup",
+    what: "If you back up your iPhone, the backup includes your scans. Apple keeps it, or the computer you back up to.",
   },
   {
-    where: "Tripo",
-    what: "Gets those four portraits and builds the 3D model, which comes back to your iPhone.",
+    where: "Recrown",
+    what: "Gets none of it. The app doesn’t upload your photos, your answers or your routine log.",
   },
 ];
 
@@ -21,8 +21,8 @@ export function DataPath() {
       <div className={s.head}>
         <h2 id="data-title">Where your photos go.</h2>
         <p className="lede">
-          They’re pictures of your own head, so you should know. Building a 3D model takes two outside services, reached
-          through Recrown’s own server, which keeps no copy. The rest stays with you.
+          They’re pictures of your own head, so you should know. Recrown stores them on your iPhone and checks their light
+          and focus there too. They aren’t sent to us or to any AI service.
         </p>
       </div>
       <ol className={s.path}>
@@ -34,8 +34,7 @@ export function DataPath() {
         ))}
       </ol>
       <p className={`note ${s.fine}`}>
-        Because AI draws those portraits, the model can differ from how you really look. Use it to look around, and use
-        your own photos to compare.
+        If you subscribe, Apple takes the payment. We don’t get your name or your card details.
       </p>
     </section>
   );

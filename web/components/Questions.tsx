@@ -5,7 +5,7 @@ const questions = [
   {
     ask: "Do I have to pay to see my scan?",
     answer:
-      "Not for the first one. Its five photos and its 3D model are free to look at. New scans, comparisons and the routine log need Recrown Plus, a paid subscription.",
+      "Not for the first one. Its five photos are free to look at. New scans, comparisons and the routine log need Recrown Plus, a paid subscription.",
   },
   {
     ask: "Do I need an account, or friends to invite?",
@@ -37,13 +37,14 @@ const questions = [
       "No. Hair changes slowly, so the next scan opens 2 weeks, a month or 3 months after the last one. You choose which.",
   },
   {
+    ask: "Do my photos leave my iPhone?",
+    answer:
+      "Recrown doesn’t upload them. They’re stored in the app, and the light and focus check runs on the iPhone itself. If you back up your iPhone, the backup includes them.",
+  },
+  {
     ask: "Can I delete my scans?",
     answer:
       "Yes. With Recrown Plus you can delete a later scan on its own, or all your data at once in Profile. Without it, delete the app: that removes everything it stored on your iPhone.",
-  },
-  {
-    ask: "How long does the 3D model take?",
-    answer: "Usually a few minutes. For your first scan, it’s built in the background while you answer some questions about your hair. Keep the app open until it’s done.",
   },
   {
     ask: "Which iPhones does it run on?",

@@ -7,16 +7,6 @@ import type { HeadStage, Place } from "./HeadStage";
 import { Mark } from "./Mark";
 import s from "./Journey.module.css";
 
-const steps = [
-  ...angles.map((angle) => ({ id: angle.id as string, title: angle.title, shows: angle.shows, detail: angle.how as string })),
-  {
-    id: "model",
-    title: "Your 3D model",
-    shows: "Ready in a few minutes",
-    detail: "Turn it, zoom in, look closer. Try it: drag the head.",
-  },
-];
-
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -40,7 +30,7 @@ function places(w: number, h: number): { hero: Place; scan: Place } {
 }
 
 /**
- * The first screen and the scan that follows it, sharing one 3D head. The head stays put
+ * The first screen and the scan that follows it, sharing one example head. The head stays put
  * while the page scrolls over it, turning to each of the five views in the order the app
  * takes them.
  */
@@ -65,14 +55,14 @@ export function Journey({ children }: { children: React.ReactNode }) {
       const h = canvasEl.clientHeight || 1;
       const hero = clamp(-rootEl.getBoundingClientRect().top / (h * 0.85));
       const box = scanEl.getBoundingClientRect();
-      const along = clamp(-box.top / Math.max(1, box.height - h)) * steps.length;
-      const part = Math.min(steps.length - 1, Math.floor(along));
+      const along = clamp(-box.top / Math.max(1, box.height - h)) * angles.length;
+      const part = Math.min(angles.length - 1, Math.floor(along));
       // Each part first turns the head to its view, then holds it there.
       const turned = part === 0 ? 0 : part - 1 + smooth(clamp((along - part) / 0.5));
       stage?.setProgress(hero, turned);
       setStep(Math.round(turned));
       setTaken(hero < 0.97 ? 0 : Math.min(5, Math.floor(turned + 0.06) + 1));
-      rootEl.style.setProperty("--finder", String(hero >= 0.9 && turned < 4.4 ? 1 : 0));
+      rootEl.style.setProperty("--finder", String(hero >= 0.9 ? 1 : 0));
     };
 
     const onScroll = () => {
@@ -118,38 +108,12 @@ export function Journey({ children }: { children: React.ReactNode }) {
         if (!gone) setState("failed");
       });
 
-    let pointer: { id: number; x: number; y: number } | undefined;
-    const down = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      canvasEl.setPointerCapture(e.pointerId);
-      stage?.grab();
-    };
-    const move = (e: PointerEvent) => {
-      if (pointer?.id !== e.pointerId) return;
-      stage?.turn(e.clientX - pointer.x, e.clientY - pointer.y);
-      pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    };
-    const up = (e: PointerEvent) => {
-      if (pointer?.id !== e.pointerId) return;
-      pointer = undefined;
-      stage?.release();
-    };
-    canvasEl.addEventListener("pointerdown", down);
-    canvasEl.addEventListener("pointermove", move);
-    canvasEl.addEventListener("pointerup", up);
-    canvasEl.addEventListener("pointercancel", up);
-
     return () => {
       gone = true;
       cancelAnimationFrame(ticking);
       seen.disconnect();
       sized.disconnect();
       window.removeEventListener("scroll", onScroll);
-      canvasEl.removeEventListener("pointerdown", down);
-      canvasEl.removeEventListener("pointermove", move);
-      canvasEl.removeEventListener("pointerup", up);
-      canvasEl.removeEventListener("pointercancel", up);
       stage?.dispose();
     };
   }, []);
@@ -159,7 +123,7 @@ export function Journey({ children }: { children: React.ReactNode }) {
     const el = scan.current!;
     const top = el.getBoundingClientRect().top + window.scrollY;
     const room = el.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: top + (room * (index + (index ? 0.7 : 0.3))) / steps.length });
+    window.scrollTo({ top: top + (room * (index + (index ? 0.7 : 0.3))) / angles.length });
   };
 
   return (
@@ -187,7 +151,7 @@ export function Journey({ children }: { children: React.ReactNode }) {
 
       <section className={s.hero}>
         {children}
-        <p className={`note ${s.sample}`}>Example 3D model.{state !== "failed" && " Drag to turn it."}</p>
+        <p className={`note ${s.sample}`}>Example head.</p>
       </section>
 
       <section ref={scan} className={s.scan} id="how" aria-labelledby="how-title">
@@ -195,14 +159,14 @@ export function Journey({ children }: { children: React.ReactNode }) {
           <div className={s.words}>
             <h2 id="how-title">Five photos. Every angle.</h2>
             <ol className={s.steps}>
-              {steps.map((item, index) => (
+              {angles.map((item, index) => (
                 <li key={item.id} data-active={index === step || undefined} data-done={index < step || undefined}>
                   <button type="button" onClick={() => go(index)} aria-current={index === step ? "step" : undefined}>
                     <span className={s.stepTitle}>{item.title}</span>
                     <span className={s.stepShows}>{item.shows}</span>
                   </button>
                   <div className={s.detail}>
-                    <p>{item.detail}</p>
+                    <p>{item.how}</p>
                   </div>
                 </li>
               ))}

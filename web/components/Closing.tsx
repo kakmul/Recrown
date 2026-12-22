@@ -5,7 +5,7 @@ import s from "./Closing.module.css";
 
 const screens = [
   { src: "/app/routine.webp", alt: "The Routine tab: today’s treatments and a calendar of past days" },
-  { src: "/app/model.webp", alt: "A finished scan: the example 3D model with its date and photos" },
+  { src: "/app/scan.webp", alt: "A finished scan: the front photo large, with its date and the other photos below" },
   { src: "/app/progress.webp", alt: "The Progress tab: the first and latest scan next to each other" },
 ];
 

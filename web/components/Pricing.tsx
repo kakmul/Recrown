@@ -10,7 +10,7 @@ export function Pricing() {
       <div className={s.words}>
         <h2 id="pricing-title">Your first scan is free.</h2>
         <p className="lede">
-          Download Recrown, take your five photos and get your 3D model without paying, signing up or inviting anyone.
+          Download Recrown, take your five photos and see your first scan without paying, signing up or inviting anyone.
           Recrown Plus is the paid part that comes after: new scans on your schedule, comparisons and the routine log.
         </p>
         <StoreButton tone="evergreen" />

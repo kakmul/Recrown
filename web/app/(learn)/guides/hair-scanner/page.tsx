@@ -73,10 +73,10 @@ export default function Page() {
 
       <Row title="How Recrown does it">
         <p>
-          We make Recrown, so here are our own answers. It takes five guided photos and builds a 3D model from them. It
-          gives you no score and doesn’t measure density: you compare the photos yourself. The first scan is free to see,
-          and later scans, comparisons and the routine log need a paid subscription. There’s no account. To build the model,
-          your photos are sent to OpenAI, and the portraits it draws from them are sent to Tripo.
+          We make Recrown, so here are our own answers. It’s a photo record: five guided photos, dated and kept together.
+          It gives you no score, builds no 3D model and doesn’t measure density. You compare the photos yourself. The first
+          scan is free to see, and later scans, comparisons and the routine log need a paid subscription. There’s no
+          account, and Recrown doesn’t upload your photos: they’re stored on your iPhone.
         </p>
         <p>
           Prefer no app at all? The <Link href="/tools/hair-photo-check">hair photo check</Link> and the{" "}

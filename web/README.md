@@ -1,6 +1,10 @@
 # Landing page Recrown
 
-Next.js (App Router), tanpa backend. Semua halaman dirender statis.
+Next.js (App Router). Semua halaman dirender statis.
+
+> **Isi website ini untuk app tanpa 3D (branch `without-3d`). Jangan di-deploy sebelum build tanpa 3D menggantikan build TestFlight 1.0 (1).** Build itu masih versi 3D dan mengirim foto, jadi halaman privasi baru belum benar untuknya.
+>
+> `app/api/portraits`, `app/api/tripo` dan `lib/relay` hanya dipakai build 3D itu. App tanpa 3D tidak memanggilnya. Hapus, bersama kunci OpenAI dan Tripo di Vercel, setelah build 3D tidak dipakai lagi.
 
 ```bash
 npm install
@@ -19,7 +23,7 @@ Semuanya ada di `lib/site.ts`:
 
 ## Privacy dan Support
 
-Isinya ditulis dari perilaku kode app per 22 Desember 2026: apa yang disimpan, apa yang dikirim, dan tombol hapus yang tersedia. Kalau app berubah (server sendiri, tombol persetujuan, layanan AI lain, analytics), teks di `app/(help)/` ikut diubah.
+Isinya ditulis dari perilaku app tanpa 3D per 22 Desember 2026: foto disimpan di iPhone dan tidak dikirim ke mana pun. Kalau app berubah (server, layanan AI, analytics), teks di `app/(help)/` ikut diubah.
 
 ## Deploy ke Vercel
 
@@ -35,6 +39,6 @@ Kalau nanti disambungkan ke GitHub, set **Root Directory** proyeknya ke `web`.
 
 ## Aset
 
-- `public/models/head.glb` dibuat dari `Recrown/Resources/Head.usdz` (dikecilkan dan dikompres dengan gltf-transform).
+- `public/models/head.glb` adalah kepala contoh di halaman depan, dibuat dari `Head.usdz` (dikecilkan dan dikompres dengan gltf-transform). File aslinya ada di commit `4fc7163`.
 - `public/scan/` adalah render dari kepala contoh yang sama, bukan foto orang. Scan lama memakai lapisan `HeadRegrowth.png`, jadi scan terbaru tampak lebih tipis. Itu disengaja: halaman ini tidak menjanjikan rambut tumbuh kembali.
-- `public/app/` adalah potongan dari `AppStore/screenshots/en-US/`.
+- `public/app/` adalah potongan dari `AppStore/screenshots/` (`scan.webp` dari `en-US-v2/`, lainnya dari `en-US/`).

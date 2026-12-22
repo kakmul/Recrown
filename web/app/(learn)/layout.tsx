@@ -26,8 +26,8 @@ export default function LearnLayout({ children }: { children: ReactNode }) {
           <h2>Keep the record in one place.</h2>
           <div>
             <p className="lede">
-              Recrown is an iPhone hair loss tracker. Five guided photos become a dated record and a 3D model you can
-              turn. Your first scan is free, and there’s no account to make.
+              Recrown is an iPhone hair loss tracker. Five guided photos become a dated record you can compare, stored on
+              your iPhone. Your first scan is free, and there’s no account to make.
             </p>
             <StoreButton />
           </div>

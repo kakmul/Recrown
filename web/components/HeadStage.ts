@@ -15,14 +15,13 @@ export type Place = { x: number; y: number; height: number };
 type Pose = { yaw: number; pitch: number };
 
 const HERO: Pose = { yaw: -0.58, pitch: 0.2 };
-/** Front, left side, right side, top, back, and then the finished model. */
+/** Front, left side, right side, top and back. */
 const POSES: Pose[] = [
   { yaw: 0, pitch: 0.06 },
   { yaw: -Math.PI / 2, pitch: 0.05 },
   { yaw: Math.PI / 2, pitch: 0.05 },
   { yaw: Math.PI, pitch: 1.02 },
   { yaw: Math.PI, pitch: 0.12 },
-  { yaw: Math.PI * 2 - 0.5, pitch: 0.24 },
 ];
 
 /** The outline of the head from chin to crown: y, center x, center z, half width, half depth. */
@@ -91,7 +90,6 @@ export class HeadStage {
   /** Where scrolling wants things, and where they are on their way there. */
   private goal = { hero: 0, step: 0 };
   private now = { hero: 0, step: 0 };
-  private drag = { yaw: 0, pitch: 0, held: false, idle: 0 };
 
   private frame = 0;
   private last = 0;
@@ -237,15 +235,12 @@ export class HeadStage {
         /** Dots above this height are gone: the scan has turned them into skin. */
         uBelow: { value: 2 },
         uSize: { value: 2 },
-        /** With a trail, only the dots around the scan line show. */
-        uTrail: { value: 0 },
-        uScanY: { value: 0 },
         uGold: { value: GOLD },
         uMint: { value: MINT },
       },
       vertexShader: `
         attribute vec3 aTarget; attribute float aSeed;
-        uniform mat4 uHead; uniform float uMorph, uAlpha, uBelow, uSize, uTrail, uScanY;
+        uniform mat4 uHead; uniform float uMorph, uAlpha, uBelow, uSize;
         varying float vAlpha; varying float vSeed;
         void main() {
           float t = clamp(uMorph * 1.7 - aSeed * 0.7, 0.0, 1.0);
@@ -257,8 +252,7 @@ export class HeadStage {
           gl_Position = projectionMatrix * view;
           gl_PointSize = uSize * mix(0.7 + aSeed * 1.1, 1.0, t);
           vSeed = aSeed;
-          vAlpha = uAlpha * step(aTarget.y, uBelow) * mix(1.0, smoothstep(-1.15, -0.55, aTarget.y), t)
-            * mix(1.0, exp(-abs(aTarget.y - uScanY) * 11.0), uTrail);
+          vAlpha = uAlpha * step(aTarget.y, uBelow) * mix(1.0, smoothstep(-1.15, -0.55, aTarget.y), t);
         }`,
       fragmentShader: `
         uniform vec3 uGold, uMint; varying float vAlpha; varying float vSeed;
@@ -285,24 +279,10 @@ export class HeadStage {
     if (!this.frame) this.draw(0);
   }
 
-  /** `hero` runs 0 to 1 as the first screen leaves; `step` 0 to 5 through the poses. */
+  /** `hero` runs 0 to 1 as the first screen leaves; `step` 0 to 4 through the poses. */
   setProgress(hero: number, step: number) {
     this.goal.hero = hero;
     this.goal.step = step;
-  }
-
-  grab() {
-    this.drag.held = true;
-  }
-
-  turn(dx: number, dy: number) {
-    this.drag.yaw += dx * 0.0085;
-    this.drag.pitch = clamp(this.drag.pitch + dy * 0.005, -0.3, 0.95);
-  }
-
-  release() {
-    this.drag.held = false;
-    this.drag.idle = 0;
   }
 
   start() {
@@ -345,25 +325,13 @@ export class HeadStage {
     this.now.step = mix(this.now.step, this.goal.step, pull);
     const hero = smooth(this.now.hero);
 
-    // A turned head glides home a moment after it is let go.
-    if (!this.drag.held) {
-      this.drag.idle += dt;
-      if (this.drag.idle > 1.2) {
-        this.drag.yaw = Math.atan2(Math.sin(this.drag.yaw), Math.cos(this.drag.yaw));
-        const home = Math.exp(-dt * 2.6);
-        this.drag.yaw *= home;
-        this.drag.pitch *= home;
-      }
-    }
-
     const i = Math.min(POSES.length - 2, Math.floor(this.now.step));
     const t = this.now.step - i;
-    const model = smooth((this.now.step - 4) / 1);
-    const sway = this.still ? 0 : Math.sin(this.clock * 0.55) * 0.14 * Math.max(1 - hero, model);
+    const sway = this.still ? 0 : Math.sin(this.clock * 0.55) * 0.14 * (1 - hero);
     const yaw = mix(HERO.yaw, mix(POSES[i].yaw, POSES[i + 1].yaw, t), hero);
     const pitch = mix(HERO.pitch, mix(POSES[i].pitch, POSES[i + 1].pitch, t), hero);
-    this.head.rotation.y = yaw + sway + this.drag.yaw;
-    this.tilt.rotation.x = clamp(pitch + this.drag.pitch, -0.2, 1.3);
+    this.head.rotation.y = yaw + sway;
+    this.tilt.rotation.x = pitch;
 
     // Frame the head: its height sets the distance, its center shifts the picture.
     const { w, h } = this.size;
@@ -381,10 +349,10 @@ export class HeadStage {
     const opened = reveal >= 1;
     this.skin.uReveal.value = this.loaded ? (opened ? -9 : line) : 9;
 
-    // The travelling scan, on the first screen and on the finished model.
+    // The travelling scan, on the first screen.
     const sweep = this.still ? 0.28 : 0.04 + Math.cos((this.opening - 3.1) * 0.9) * 0.44;
     const scanY = opened ? sweep : line;
-    const shown = (opened ? smooth((this.opening - 3.1) * 1.4) : smooth((this.opening - 1.1) * 5)) * Math.max(1 - hero * 1.6, model, 0);
+    const shown = (opened ? smooth((this.opening - 3.1) * 1.4) : smooth((this.opening - 1.1) * 5)) * Math.max(1 - hero * 1.6, 0);
     const inHead = smooth((scanY + 0.56) / 0.1);
     this.skin.uScanY.value = scanY;
     this.skin.uGlow.value = shown;
@@ -399,9 +367,7 @@ export class HeadStage {
       u.uHead.value.copy(this.head.matrixWorld);
       u.uMorph.value = morph;
       u.uBelow.value = opened ? 2 : line;
-      u.uAlpha.value = opened ? model : smooth(this.opening / 0.5);
-      u.uTrail.value = opened ? 1 : 0;
-      u.uScanY.value = scanY;
+      u.uAlpha.value = opened ? 0 : smooth(this.opening / 0.5);
       u.uSize.value = this.renderer.getPixelRatio() * clamp(height / 190, 1.7, 3.1);
       this.dots.visible = u.uAlpha.value > 0.01;
     }

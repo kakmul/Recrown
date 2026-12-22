@@ -1,9 +1,9 @@
 /** Everything about the site that changes outside the design lives here. */
 export const site = {
   name: "Recrown",
-  title: "Recrown: Hair Loss Tracker & 3D Hair Scan for iPhone",
+  title: "Recrown: Hair Loss Tracker & Hair Scan for iPhone",
   description:
-    "Track hair loss and hair growth with five guided photos and a 3D scan of your head. Your first scan is free. No account and no friends to invite.",
+    "Track hair loss and hair growth with five guided photos, stored on your iPhone. Your first scan is free. No account and no friends to invite.",
   /**
    * The App Store page. While this is null every download button reads "Coming soon";
    * set it to the live link, such as "https://apps.apple.com/us/app/recrown/id6850541370",

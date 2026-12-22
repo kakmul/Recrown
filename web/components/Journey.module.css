@@ -53,14 +53,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  cursor: grab;
-  touch-action: pan-y;
   -webkit-mask-image: linear-gradient(#000 74%, transparent 99%);
   mask-image: linear-gradient(#000 74%, transparent 99%);
-}
-
-.canvas:active {
-  cursor: grabbing;
 }
 
 /* Hidden but still laid out: the scroll steps are measured on it. */
@@ -158,8 +152,8 @@
 }
 
 .scan {
-  height: 560vh;
-  height: 560svh;
+  height: 485vh;
+  height: 485svh;
   /* Cancels the page's scroll padding: a link here has to land with the panel pinned over
      the head, not 88px short of it. */
   scroll-margin-top: -88px;
@@ -338,8 +332,8 @@
   }
 
   .scan {
-    height: 480vh;
-    height: 480svh;
+    height: 415vh;
+    height: 415svh;
   }
 
   .panel {

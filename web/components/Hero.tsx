@@ -8,8 +8,8 @@ export function Hero() {
     <div className={s.copy}>
       <h1 className={s.title}>See what the mirror can’t.</h1>
       <p className={`lede ${s.lede}`}>
-        Recrown is a hair loss tracker for iPhone. Five guided photos become a 3D model of your head and a dated record
-        of your hair. Your first scan is free, with no account to create.
+        Recrown is a hair loss tracker for iPhone. Five guided photos become a dated record of your hair, stored on your
+        iPhone. Your first scan is free, with no account to create.
       </p>
       <div className={s.actions}>
         {site.appStoreUrl && <StoreButton />}
