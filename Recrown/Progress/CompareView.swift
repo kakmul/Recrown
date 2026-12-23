@@ -113,7 +113,10 @@ struct CompareView: View {
 
     private var topBar: some View {
         HStack {
-            Button(action: onClose) {
+            Button {
+                WindowAppearance.leave()
+                onClose()
+            } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.ink)

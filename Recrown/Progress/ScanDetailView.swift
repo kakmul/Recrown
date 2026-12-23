@@ -141,6 +141,7 @@ struct ScanDetailView: View {
         ) {
             Button("Delete scan", role: .destructive) {
                 main.delete(scan)
+                WindowAppearance.leave()
                 dismiss()
             }
         } message: {
@@ -160,6 +161,7 @@ struct ScanDetailView: View {
     private var closeButton: some View {
         HStack {
             Button {
+                WindowAppearance.leave()
                 dismiss()
             } label: {
                 Image(systemName: "chevron.down")

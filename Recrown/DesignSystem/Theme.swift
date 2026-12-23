@@ -80,7 +80,27 @@ enum WindowAppearance {
         }
     }
 
+    /// How many dark-stage screens have let go of the window and are still sliding away.
+    private static var leaving = 0
+
+    /// For a dark-stage screen that is about to slide away: lets go of the window now, as
+    /// the slide starts. Waiting until the screen is gone would show the light page under
+    /// it in dark colors for the length of the slide.
+    static func leave() {
+        guard holders > 0 else { return }
+        holders -= 1
+        leaving += 1
+        if holders == 0 {
+            setDark(false)
+        }
+    }
+
     static func release() {
+        // A screen that let go when it started to leave has nothing left to hand back.
+        if leaving > 0 {
+            leaving -= 1
+            return
+        }
         holders = max(0, holders - 1)
         Task {
             // The next dark screen may be arriving in this same moment.
