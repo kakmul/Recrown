@@ -15,8 +15,9 @@ nonisolated extension Treatment {
 
     var rhythm: Rhythm {
         switch self {
-        case .minoxidil, .finasteride, .spironolactone, .supplements: .daily
-        case .medicatedShampoo, .microneedling, .lightTherapy, .inClinic: .occasional
+        case .minoxidil, .finasteride, .spironolactone, .supplements, .looseStyle, .noHeat: .daily
+        // Washing is daily for someone who washes every day: see `UserProfile.dailyTreatments`.
+        case .medicatedShampoo, .microneedling, .lightTherapy, .inClinic, .wash: .occasional
         case .transplant, .nothing: .oneTime
         }
     }
@@ -32,6 +33,9 @@ nonisolated extension Treatment {
         case .inClinic: "cross.case"
         case .transplant: "scissors"
         case .nothing: "minus"
+        case .wash: "shower"
+        case .looseStyle: "comb"
+        case .noHeat: "wind"
         }
     }
 }
@@ -42,12 +46,50 @@ nonisolated extension UserProfile {
         Treatment.allCases.filter { treatments.contains($0) && $0 != .nothing }
     }
 
+    /// Whether washing is an everyday thing for this person, and so part of a complete day.
+    private var washesDaily: Bool {
+        WashPlan(profile: self).interval == 1
+    }
+
     var dailyTreatments: [Treatment] {
-        activeTreatments.filter { $0.rhythm == .daily }
+        activeTreatments.filter { $0.rhythm == .daily || ($0 == .wash && washesDaily) }
     }
 
     var occasionalTreatments: [Treatment] {
-        activeTreatments.filter { $0.rhythm == .occasional }
+        activeTreatments.filter { $0.rhythm == .occasional && !($0 == .wash && washesDaily) }
+    }
+}
+
+/// What there is to tick off on a given day: the everyday items, and washing on the days
+/// it is due. A day is complete when everything on its own list is ticked off.
+nonisolated struct RoutinePlan: Equatable, Sendable {
+    /// Ticked off every day.
+    let daily: [Treatment]
+    /// The rhythm washing follows when it isn't an everyday thing. Nil when washing is
+    /// part of `daily`, or not in the routine.
+    let wash: WashPlan?
+
+    init(daily: [Treatment], wash: WashPlan? = nil) {
+        self.daily = daily
+        self.wash = wash
+    }
+
+    init(profile: UserProfile) {
+        daily = profile.dailyTreatments
+        wash = profile.occasionalTreatments.contains(.wash) ? WashPlan(profile: profile) : nil
+    }
+
+    /// True when no day has anything on its list.
+    var isEmpty: Bool {
+        daily.isEmpty && wash == nil
+    }
+
+    /// The list of a day. Washing is on it on a day it is its turn, and on a day it was
+    /// ticked off anyway, so an early wash shows where it was done.
+    func items(on date: Date, log: RoutineLog, calendar: Calendar = .current) -> [Treatment] {
+        guard let wash else { return daily }
+        let washed = log.done(on: date, calendar: calendar).contains(.wash)
+        return washed || wash.isDue(on: date, log: log, calendar: calendar) ? daily + [.wash] : daily
     }
 }
 
@@ -76,39 +118,64 @@ nonisolated struct RoutineLog: Codable, Equatable, Sendable {
         days[key] = done.isEmpty ? nil : done
     }
 
+    /// The last day before `date` on which a treatment was ticked off. Nil when there is none.
+    func lastDay(of treatment: Treatment, before date: Date, calendar: Calendar = .current) -> Date? {
+        let limit = Self.key(for: date, calendar: calendar)
+        // The keys are zero-padded, so they sort the way the days do.
+        let earlier = days.filter { $0.key < limit && $0.value.contains(treatment) }
+        return earlier.keys.max().flatMap { Self.date(for: $0, calendar: calendar) }
+    }
+
     /// The first day anything was ticked off. Nil while the log is empty.
     func firstDay(calendar: Calendar = .current) -> Date? {
         // The keys are zero-padded, so the smallest one is the earliest day.
-        guard let parts = days.keys.min()?.split(separator: "-").compactMap({ Int($0) }),
-              parts.count == 3 else { return nil }
+        days.keys.min().flatMap { Self.date(for: $0, calendar: calendar) }
+    }
+
+    private static func date(for key: String, calendar: Calendar) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
-    /// The share of the daily treatments ticked off on a day, 0 to 1. Zero when there are
-    /// no daily treatments.
-    func fraction(on date: Date, daily: [Treatment], calendar: Calendar = .current) -> Double {
-        guard !daily.isEmpty else { return 0 }
+    /// The share of a day's list that was ticked off, 0 to 1. Nil on a day with nothing
+    /// on its list.
+    func fraction(on date: Date, plan: RoutinePlan, calendar: Calendar = .current) -> Double? {
+        let items = plan.items(on: date, log: self, calendar: calendar)
+        guard !items.isEmpty else { return nil }
         let done = done(on: date, calendar: calendar)
-        return Double(daily.filter(done.contains).count) / Double(daily.count)
+        return Double(items.filter(done.contains).count) / Double(items.count)
     }
 
-    /// True when every daily treatment was ticked off that day.
-    func isComplete(on date: Date, daily: [Treatment], calendar: Calendar = .current) -> Bool {
-        !daily.isEmpty && fraction(on: date, daily: daily, calendar: calendar) >= 1
+    /// True when everything on a day's list was ticked off.
+    func isComplete(on date: Date, plan: RoutinePlan, calendar: Calendar = .current) -> Bool {
+        fraction(on: date, plan: plan, calendar: calendar).map { $0 >= 1 } ?? false
     }
 
     /// Complete days in a row, ending today. A today that isn't finished yet doesn't break
-    /// the run: it is counted from yesterday until the day is over.
-    func streak(daily: [Treatment], today: Date = .now, calendar: Calendar = .current) -> Int {
-        guard !daily.isEmpty else { return 0 }
+    /// the run: it is counted from yesterday until the day is over. A day with nothing on
+    /// its list neither adds to the run nor ends it.
+    func streak(plan: RoutinePlan, today: Date = .now, calendar: Calendar = .current) -> Int {
+        guard !plan.isEmpty else { return 0 }
         var day = calendar.startOfDay(for: today)
-        if !isComplete(on: day, daily: daily, calendar: calendar) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day) else { return 0 }
-            day = yesterday
-        }
+        var isToday = true
         var count = 0
-        while count < 3650, isComplete(on: day, daily: daily, calendar: calendar) {
-            count += 1
+        // Days in a row with nothing on their list. No rhythm leaves a month between two
+        // turns, so that many of them means the days before the routine began.
+        var idle = 0
+        for _ in 0..<3650 {
+            if let fraction = fraction(on: day, plan: plan, calendar: calendar) {
+                idle = 0
+                if fraction >= 1 {
+                    count += 1
+                } else if !isToday {
+                    break
+                }
+            } else {
+                idle += 1
+                if idle > 31 { break }
+            }
+            isToday = false
             guard let before = calendar.date(byAdding: .day, value: -1, to: day) else { break }
             day = before
         }
@@ -116,9 +183,9 @@ nonisolated struct RoutineLog: Codable, Equatable, Sendable {
     }
 
     /// How many of the last `count` days, today included, were complete.
-    func completeDays(inLast count: Int, daily: [Treatment], today: Date = .now, calendar: Calendar = .current) -> Int {
+    func completeDays(inLast count: Int, plan: RoutinePlan, today: Date = .now, calendar: Calendar = .current) -> Int {
         Self.lastDays(count, today: today, calendar: calendar)
-            .filter { isComplete(on: $0, daily: daily, calendar: calendar) }
+            .filter { isComplete(on: $0, plan: plan, calendar: calendar) }
             .count
     }
 

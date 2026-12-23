@@ -6,8 +6,8 @@ import SwiftUI
 struct WeekDatePicker: View {
     @Binding var day: Date
     let log: RoutineLog
-    /// The treatments a day is measured against.
-    let daily: [Treatment]
+    /// What a day is measured against.
+    let plan: RoutinePlan
 
     @State private var picksDate = false
 
@@ -23,14 +23,16 @@ struct WeekDatePicker: View {
         let today = calendar.startOfDay(for: .now)
         HStack(spacing: 0) {
             ForEach(week, id: \.self) { date in
+                // Nil on a day with nothing on its list: that day is only logged or not.
+                let fraction = log.fraction(on: date, plan: plan)
                 DayCell(
                     date: date,
                     isSelected: calendar.isDate(date, inSameDayAs: day),
                     isToday: date == today,
                     isFuture: date > today,
-                    fraction: log.fraction(on: date, daily: daily),
+                    fraction: fraction ?? 0,
                     isLogged: !log.done(on: date).isEmpty,
-                    hasDaily: !daily.isEmpty
+                    hasDaily: fraction != nil
                 ) {
                     day = date
                 }

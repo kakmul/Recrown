@@ -62,10 +62,10 @@ final class MainModel {
 
     /// Ticks a treatment off, or takes the tick away again. When that makes the streak
     /// longer, the streak sheet comes up, a moment later so the tick is seen first.
-    func toggle(_ treatment: Treatment, on day: Date, in routine: RoutineStore, daily: [Treatment]) {
-        let before = routine.log.streak(daily: daily)
+    func toggle(_ treatment: Treatment, on day: Date, in routine: RoutineStore, plan: RoutinePlan) {
+        let before = routine.log.streak(plan: plan)
         routine.toggle(treatment, on: day)
-        guard routine.log.streak(daily: daily) > before else { return }
+        guard routine.log.streak(plan: plan) > before else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(450))
             showsStreak = true
@@ -169,7 +169,7 @@ struct MainTabView: View {
             }
         }
         .sheet(isPresented: $main.showsStreak) {
-            StreakSheet(log: routine.log, daily: profile.dailyTreatments)
+            StreakSheet(log: routine.log, plan: RoutinePlan(profile: profile))
         }
         .task(id: ReminderInputs(enabled: profile.remindersEnabled, cadence: profile.cadence, lastScan: main.latest?.date)) {
             await ScanReminders.sync(

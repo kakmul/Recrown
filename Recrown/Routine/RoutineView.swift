@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The Routine tab: the treatments the person uses, ticked off day by day. It keeps a
-/// record of what they tapped and nothing more: it gives no advice on what to use or how.
+/// The Routine tab: the treatments the person uses, ticked off day by day, and under them
+/// the care guide: what labels and dermatology guidance say about washing and about each
+/// treatment, and where people usually start.
 struct RoutineView: View {
     let profile: UserProfile
     var onUpdateProfile: (UserProfile) -> Void
@@ -12,8 +13,15 @@ struct RoutineView: View {
     @State private var editsRoutine = false
     @State private var appeared = false
 
-    private var daily: [Treatment] { profile.dailyTreatments }
-    private var occasional: [Treatment] { profile.occasionalTreatments }
+    /// What there is to tick off, day by day.
+    private var plan: RoutinePlan { RoutinePlan(profile: profile) }
+    /// The list of the picked day: the everyday items, and washing when it is due that day.
+    private var daily: [Treatment] { plan.items(on: day, log: routine.log) }
+    /// What is logged on the days it is done. Washing is here on the days it isn't due.
+    private var occasional: [Treatment] {
+        let daily = daily
+        return profile.occasionalTreatments.filter { !daily.contains($0) }
+    }
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
     var body: some View {
@@ -38,14 +46,18 @@ struct RoutineView: View {
                     emptyState
                         .padding(.top, 22)
                         .reveal(appeared, delay: 0.06)
+
+                    CareGuideSection(profile: profile, onUpdateProfile: onUpdateProfile)
+                        .padding(.top, 26)
+                        .reveal(appeared, delay: 0.12)
                 } else {
-                    WeekDatePicker(day: $day, log: routine.log, daily: daily)
+                    WeekDatePicker(day: $day, log: routine.log, plan: plan)
                         .padding(.top, 18)
                         .reveal(appeared, delay: 0.06)
 
                     TreatmentHeatmapCard(
                         log: routine.log,
-                        daily: daily,
+                        plan: plan,
                         start: routine.log.firstDay() ?? .now,
                         selected: day
                     ) { picked in
@@ -80,12 +92,9 @@ struct RoutineView: View {
                         .reveal(appeared, delay: 0.26)
                     }
 
-                    Text("Recrown keeps a record of what you tick off. It doesn’t tell you what to use: follow your doctor’s directions or the product label.")
-                        .font(.caption)
-                        .foregroundStyle(Theme.inkTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 22)
-                        .reveal(appeared, delay: 0.34)
+                    CareGuideSection(profile: profile, onUpdateProfile: onUpdateProfile)
+                        .padding(.top, 26)
+                        .reveal(appeared, delay: 0.3)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,6 +145,7 @@ struct RoutineView: View {
     private func checklist(title: String, icon: String, treatments: [Treatment]) -> some View {
         let done = routine.log.done(on: day)
         let count = treatments.filter(done.contains).count
+        let wash = WashPlan(profile: profile)
         return VStack(alignment: .leading, spacing: 14) {
             SectionHeader(title: title, icon: icon)
             VStack(spacing: 0) {
@@ -143,8 +153,12 @@ struct RoutineView: View {
                     if index > 0 {
                         RowDivider(inset: 62)
                     }
-                    RoutineRow(treatment: treatment, isDone: done.contains(treatment)) {
-                        main.toggle(treatment, on: day, in: routine, daily: daily)
+                    RoutineRow(
+                        treatment: treatment,
+                        isDone: done.contains(treatment),
+                        detail: treatment == .wash ? wash.detail(on: day, log: routine.log) : nil
+                    ) {
+                        main.toggle(treatment, on: day, in: routine, plan: plan)
                     }
                 }
             }
@@ -171,31 +185,47 @@ struct TreatmentsEditor: View {
                 .font(.callout)
                 .foregroundStyle(Theme.inkSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 10) {
-                ForEach(Treatment.allCases) { treatment in
-                    OptionRow(
-                        title: treatment.title,
-                        subtitle: treatment.subtitle,
-                        isSelected: treatments.contains(treatment),
-                        style: .multiple
-                    ) {
-                        toggle(treatment)
-                    }
-                }
-            }
+            options(Treatment.asked)
+            Text("Everyday care to tick off with it.")
+                .font(.callout)
+                .foregroundStyle(Theme.inkSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+            options(Treatment.allCases.filter(\.isCare))
         }
         .sensoryFeedback(.selection, trigger: treatments)
     }
 
-    private func toggle(_ treatment: Treatment) {
-        if treatments.contains(treatment) {
-            treatments.remove(treatment)
-        } else if treatment == .nothing {
-            treatments = [.nothing]
-        } else {
-            treatments.remove(.nothing)
-            treatments.insert(treatment)
+    private func options(_ list: [Treatment]) -> some View {
+        VStack(spacing: 10) {
+            ForEach(list) { treatment in
+                OptionRow(
+                    title: treatment.title,
+                    subtitle: treatment.subtitle,
+                    isSelected: treatments.contains(treatment),
+                    style: .multiple
+                ) {
+                    treatments = Self.toggling(treatment, in: treatments)
+                }
+            }
         }
+    }
+
+    /// "Nothing yet" and the treatments rule each other out. The care items stand apart:
+    /// someone who uses nothing against hair loss still washes their hair.
+    static func toggling(_ treatment: Treatment, in treatments: Set<Treatment>) -> Set<Treatment> {
+        var changed = treatments
+        if changed.contains(treatment) {
+            changed.remove(treatment)
+        } else if treatment == .nothing {
+            changed = changed.filter(\.isCare).union([.nothing])
+        } else {
+            if !treatment.isCare {
+                changed.remove(.nothing)
+            }
+            changed.insert(treatment)
+        }
+        return changed
     }
 }
 

@@ -168,15 +168,15 @@ final class MainTests: XCTestCase {
         var log = RoutineLog()
 
         log.toggle(.minoxidil, on: today, calendar: calendar)
-        XCTAssertEqual(log.fraction(on: today, daily: daily, calendar: calendar), 0.5, accuracy: 0.001)
-        XCTAssertFalse(log.isComplete(on: today, daily: daily, calendar: calendar))
+        XCTAssertEqual(log.fraction(on: today, plan: RoutinePlan(daily: daily), calendar: calendar) ?? -1, 0.5, accuracy: 0.001)
+        XCTAssertFalse(log.isComplete(on: today, plan: RoutinePlan(daily: daily), calendar: calendar))
 
         // Something done now and then is kept, and doesn't count toward the day.
         log.toggle(.microneedling, on: today, calendar: calendar)
-        XCTAssertEqual(log.fraction(on: today, daily: daily, calendar: calendar), 0.5, accuracy: 0.001)
+        XCTAssertEqual(log.fraction(on: today, plan: RoutinePlan(daily: daily), calendar: calendar) ?? -1, 0.5, accuracy: 0.001)
 
         log.toggle(.supplements, on: today, calendar: calendar)
-        XCTAssertTrue(log.isComplete(on: today, daily: daily, calendar: calendar))
+        XCTAssertTrue(log.isComplete(on: today, plan: RoutinePlan(daily: daily), calendar: calendar))
         XCTAssertEqual(log.done(on: today, calendar: calendar), [.minoxidil, .supplements, .microneedling])
 
         // Tapping again takes it back, and a day with nothing left is forgotten.
@@ -186,7 +186,7 @@ final class MainTests: XCTestCase {
         XCTAssertEqual(log, RoutineLog())
 
         // With nothing daily in the routine no day is ever complete.
-        XCTAssertFalse(log.isComplete(on: today, daily: [], calendar: calendar))
+        XCTAssertFalse(log.isComplete(on: today, plan: RoutinePlan(daily: []), calendar: calendar))
     }
 
     func testAStreakRunsUpToTodayAndAnOpenTodayDoesNotBreakIt() {
@@ -198,15 +198,15 @@ final class MainTests: XCTestCase {
         }
 
         // Yesterday and the two days before; today isn't over yet.
-        XCTAssertEqual(log.streak(daily: daily, today: today, calendar: calendar), 3)
+        XCTAssertEqual(log.streak(plan: RoutinePlan(daily: daily), today: today, calendar: calendar), 3)
         log.toggle(.minoxidil, on: today, calendar: calendar)
-        XCTAssertEqual(log.streak(daily: daily, today: today, calendar: calendar), 4)
+        XCTAssertEqual(log.streak(plan: RoutinePlan(daily: daily), today: today, calendar: calendar), 4)
 
         // A missed day ends the run that came before it.
         log.toggle(.minoxidil, on: day(2026, 12, 20), calendar: calendar)
-        XCTAssertEqual(log.streak(daily: daily, today: today, calendar: calendar), 2)
-        XCTAssertEqual(log.completeDays(inLast: 7, daily: daily, today: today, calendar: calendar), 3)
-        XCTAssertEqual(log.streak(daily: [], today: today, calendar: calendar), 0)
+        XCTAssertEqual(log.streak(plan: RoutinePlan(daily: daily), today: today, calendar: calendar), 2)
+        XCTAssertEqual(log.completeDays(inLast: 7, plan: RoutinePlan(daily: daily), today: today, calendar: calendar), 3)
+        XCTAssertEqual(log.streak(plan: RoutinePlan(daily: []), today: today, calendar: calendar), 0)
     }
 
     func testTheLogComesBackAsItWasSaved() throws {

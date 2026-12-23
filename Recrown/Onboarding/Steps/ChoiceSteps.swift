@@ -141,7 +141,7 @@ struct TreatmentsStep: View {
             eyebrow: "Your routine",
             title: "Are you using anything for your hair?",
             subtitle: "Choose everything that applies. It goes into your plan as your routine.",
-            options: Treatment.allCases,
+            options: Treatment.asked,
             selection: model.profile.treatments,
             toggle: { model.toggle($0) }
         )

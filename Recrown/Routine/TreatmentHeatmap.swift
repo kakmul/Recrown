@@ -121,9 +121,9 @@ nonisolated struct HeatmapWindow: Equatable, Sendable {
 /// Tapping a day that is part of the record picks it.
 struct TreatmentHeatmap: View {
     let log: RoutineLog
-    /// The treatments a day is measured against. With none there is nothing a day can
-    /// fall short of: a day with something logged is green and every other day gray.
-    let daily: [Treatment]
+    /// What a day is measured against. With nothing on any day's list there is nothing a
+    /// day can fall short of: a day with something logged is green and every other day gray.
+    let plan: RoutinePlan
     /// The first day of the record.
     let start: Date
     var selected: Date?
@@ -147,10 +147,11 @@ struct TreatmentHeatmap: View {
 
     private func color(of date: Date, in window: HeatmapWindow) -> Color {
         guard window.place(of: date) == .tracked else { return RoutineHeat.outside }
-        if daily.isEmpty {
+        if plan.isEmpty {
             return log.done(on: date).isEmpty ? RoutineHeat.none : RoutineHeat.color(for: 1)
         }
-        let fraction = log.fraction(on: date, daily: daily)
+        // A day with nothing on its list has nothing to fall short of.
+        guard let fraction = log.fraction(on: date, plan: plan) else { return RoutineHeat.none }
         // Today isn't over, so an untouched today is not a missed day yet.
         if fraction == 0, date == window.today { return RoutineHeat.none }
         return RoutineHeat.color(for: fraction)
@@ -240,24 +241,24 @@ struct TreatmentHeatmap: View {
     }
 
     private var summary: String {
-        guard !daily.isEmpty else { return "" }
-        return "\(log.completeDays(inLast: 28, daily: daily)) of the last 28 days complete"
+        guard !plan.isEmpty else { return "" }
+        return "\(log.completeDays(inLast: 28, plan: plan)) of the last 28 days complete"
     }
 }
 
 /// The heatmap in its card, with the streak over it and what the colors mean under it.
 struct TreatmentHeatmapCard: View {
     let log: RoutineLog
-    let daily: [Treatment]
+    let plan: RoutinePlan
     let start: Date
     var selected: Date?
     var onSelect: ((Date) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if !daily.isEmpty {
-                let streak = log.streak(daily: daily)
-                let month = log.completeDays(inLast: 28, daily: daily)
+            if !plan.isEmpty {
+                let streak = log.streak(plan: plan)
+                let month = log.completeDays(inLast: 28, plan: plan)
                 HStack(spacing: 6) {
                     Image(systemName: "flame.fill")
                         .font(.system(size: 13, weight: .semibold))
@@ -276,23 +277,23 @@ struct TreatmentHeatmapCard: View {
                 .accessibilityElement(children: .combine)
             }
 
-            TreatmentHeatmap(log: log, daily: daily, start: start, selected: selected, onSelect: onSelect)
+            TreatmentHeatmap(log: log, plan: plan, start: start, selected: selected, onSelect: onSelect)
 
             HStack(spacing: 5) {
                 Text("Since \(start.formatted(.dateTime.month(.abbreviated).day()))")
                 Spacer(minLength: 8)
-                Text(daily.isEmpty ? "Nothing" : "None")
+                Text(plan.isEmpty ? "Nothing" : "None")
                 // With nothing to do daily, a day is either logged or it isn't.
-                let colors = daily.isEmpty ? [RoutineHeat.none, RoutineHeat.color(for: 1)] : RoutineHeat.legend
+                let colors = plan.isEmpty ? [RoutineHeat.none, RoutineHeat.color(for: 1)] : RoutineHeat.legend
                 ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
                     swatch(color)
                 }
-                Text(daily.isEmpty ? "Logged" : "All")
+                Text(plan.isEmpty ? "Logged" : "All")
             }
             .font(.caption)
             .foregroundStyle(Theme.inkSecondary)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(daily.isEmpty
+            .accessibilityLabel(plan.isEmpty
                 ? "Green: something logged. Gray: nothing logged."
                 : "Red: nothing ticked off. Orange: part of the day. Green: everything. Gray: no record.")
         }

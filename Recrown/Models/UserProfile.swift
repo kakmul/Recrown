@@ -142,8 +142,24 @@ nonisolated enum FamilyHistory: String, Codable, CaseIterable, ChoiceOption {
 nonisolated enum Treatment: String, Codable, CaseIterable, ChoiceOption {
     case minoxidil, finasteride, spironolactone, supplements, medicatedShampoo
     case microneedling, lightTherapy, inClinic, transplant, nothing
+    // Everyday care, ticked off with the treatments. The onboarding doesn't ask about it:
+    // the answers on washing and styling decide what goes into the routine.
+    case wash, looseStyle, noHeat
 
     var id: Self { self }
+
+    /// True for everyday care, as opposed to something used against hair loss.
+    var isCare: Bool {
+        switch self {
+        case .wash, .looseStyle, .noHeat: true
+        default: false
+        }
+    }
+
+    /// What the onboarding asks about: everything but the care items.
+    static var asked: [Treatment] {
+        allCases.filter { !$0.isCare }
+    }
 
     var title: String {
         switch self {
@@ -157,6 +173,9 @@ nonisolated enum Treatment: String, Codable, CaseIterable, ChoiceOption {
         case .inClinic: "PRP or in-clinic treatments"
         case .transplant: "Hair transplant"
         case .nothing: "Nothing yet"
+        case .wash: "Wash hair"
+        case .looseStyle: "Loose hairstyle"
+        case .noHeat: "No heat styling"
         }
     }
 
@@ -167,6 +186,9 @@ nonisolated enum Treatment: String, Codable, CaseIterable, ChoiceOption {
         case .medicatedShampoo: "Such as ketoconazole"
         case .lightTherapy: "Low-level light therapy"
         case .nothing: "I haven’t started anything"
+        case .wash: "Shampoo on the scalp, then conditioner"
+        case .looseStyle: "Nothing pulled tight today"
+        case .noHeat: "Air-dry, no hot tools today"
         default: nil
         }
     }
@@ -487,6 +509,9 @@ nonisolated struct UserProfile: Codable, Equatable, Sendable {
     var checkHabit: CheckHabit?
     var mindshare: Mindshare?
     var trackingSpan: TrackingSpan?
+    /// True once the care items the answers call for were put into the routine. That
+    /// happens once; after it the routine is the person's to change.
+    var careAdded = false
 
     var firstName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -584,6 +609,17 @@ nonisolated extension UserProfile {
         checkHabit = try values.decodeIfPresent(CheckHabit.self, forKey: .checkHabit)
         mindshare = try values.decodeIfPresent(Mindshare.self, forKey: .mindshare)
         trackingSpan = try values.decodeIfPresent(TrackingSpan.self, forKey: .trackingSpan)
+        careAdded = try values.decodeIfPresent(Bool.self, forKey: .careAdded) ?? false
+    }
+
+    /// Puts the care items the answers call for into the routine, the first time only.
+    /// Returns whether anything changed.
+    @discardableResult
+    mutating func addCareOnce() -> Bool {
+        guard !careAdded else { return false }
+        treatments.formUnion(CareGuide.carePlan(for: self))
+        careAdded = true
+        return true
     }
 }
 
@@ -594,6 +630,16 @@ nonisolated enum ProfileStore {
     static func load(from defaults: UserDefaults = .standard) -> UserProfile? {
         guard let data = defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(UserProfile.self, from: data)
+    }
+
+    /// The saved profile for the app to run on. A profile saved before the routine had
+    /// care items gets them here, once, and is saved again.
+    static func loadAddingCare(from defaults: UserDefaults = .standard) -> UserProfile? {
+        guard var profile = load(from: defaults) else { return nil }
+        if profile.addCareOnce() {
+            save(profile, to: defaults)
+        }
+        return profile
     }
 
     static func save(_ profile: UserProfile, to defaults: UserDefaults = .standard) {

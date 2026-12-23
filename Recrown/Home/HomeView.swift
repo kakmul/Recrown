@@ -17,6 +17,9 @@ struct HomeView: View {
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
+    /// What there is to tick off, day by day.
+    private var plan: RoutinePlan { RoutinePlan(profile: profile) }
+
     private var schedule: ScanSchedule? {
         main.latest.map { ScanSchedule(cadence: profile.cadence ?? .monthly, lastScan: $0.date) }
     }
@@ -28,7 +31,7 @@ struct HomeView: View {
                     .reveal(appeared, delay: 0)
 
                 if !profile.activeTreatments.isEmpty {
-                    WeekDatePicker(day: $day, log: routine.log, daily: profile.dailyTreatments)
+                    WeekDatePicker(day: $day, log: routine.log, plan: plan)
                         .padding(.top, 16)
                         .reveal(appeared, delay: 0.04)
                 }
@@ -40,7 +43,7 @@ struct HomeView: View {
                 if !profile.activeTreatments.isEmpty {
                     TreatmentHeatmapCard(
                         log: routine.log,
-                        daily: profile.dailyTreatments,
+                        plan: plan,
                         start: routine.log.firstDay() ?? .now,
                         selected: day
                     ) { picked in
@@ -91,7 +94,7 @@ struct HomeView: View {
 
     /// The app's mark and name, and the routine's streak on the right.
     private var header: some View {
-        let daily = profile.dailyTreatments
+        let plan = plan
         return HStack(alignment: .center, spacing: 10) {
             HStack(spacing: 10) {
                 LogoMark(color: Theme.gold)
@@ -108,8 +111,8 @@ struct HomeView: View {
 
             Spacer(minLength: 0)
 
-            if !daily.isEmpty {
-                let streak = routine.log.streak(daily: daily)
+            if !plan.isEmpty {
+                let streak = routine.log.streak(plan: plan)
                 Button {
                     main.showsStreak = true
                 } label: {
@@ -299,14 +302,18 @@ struct HomeView: View {
     // MARK: - Today
 
     private var todaySection: some View {
-        let daily = profile.dailyTreatments
+        let plan = plan
         let done = routine.log.done(on: day)
-        let count = daily.filter(done.contains).count
+        // The list of the picked day: a wash that isn't an everyday thing is on it only on
+        // the days it is due.
+        let rows = plan.items(on: day, log: routine.log)
+        let wash = WashPlan(profile: profile)
+        let count = rows.filter(done.contains).count
         return VStack(alignment: .leading, spacing: 14) {
             SectionHeader(title: isToday ? "Today" : day.formatted(.dateTime.weekday(.wide)), icon: "checklist", link: "Routine") {
                 main.tab = .routine
             }
-            if daily.isEmpty {
+            if rows.isEmpty {
                 Button {
                     main.tab = .routine
                 } label: {
@@ -317,7 +324,7 @@ struct HomeView: View {
                                 .font(.system(.body, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
                             Text(profile.activeTreatments.isEmpty
-                                ? "Add what you use and tick it off here each day."
+                                ? "Add what you use, or see where people usually start."
                                 : "Log your treatments on the days you do them.")
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.inkSecondary)
@@ -339,19 +346,23 @@ struct HomeView: View {
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                         Spacer()
-                        Text("\(count) of \(daily.count) done")
+                        Text("\(count) of \(rows.count) done")
                             .font(.system(.footnote, weight: .semibold))
-                            .foregroundStyle(count == daily.count ? Theme.brand : Theme.inkSecondary)
+                            .foregroundStyle(count == rows.count ? Theme.brand : Theme.inkSecondary)
                             .contentTransition(.numericText())
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 14)
                     .padding(.bottom, 10)
 
-                    ForEach(daily) { treatment in
+                    ForEach(rows) { treatment in
                         RowDivider(inset: 16)
-                        RoutineRow(treatment: treatment, isDone: done.contains(treatment)) {
-                            main.toggle(treatment, on: day, in: routine, daily: daily)
+                        RoutineRow(
+                            treatment: treatment,
+                            isDone: done.contains(treatment),
+                            detail: treatment == .wash ? wash.detail(on: day, log: routine.log) : nil
+                        ) {
+                            main.toggle(treatment, on: day, in: routine, plan: plan)
                         }
                     }
                 }
@@ -528,6 +539,8 @@ struct Avatar: View {
 struct RoutineRow: View {
     let treatment: Treatment
     let isDone: Bool
+    /// Stands in for the treatment's own second line, for one that changes by the day.
+    var detail: String? = nil
     let action: () -> Void
 
     var body: some View {
@@ -539,7 +552,7 @@ struct RoutineRow: View {
                         .font(.system(.body, weight: .medium))
                         .foregroundStyle(Theme.ink)
                         .strikethrough(isDone, color: Theme.inkTertiary)
-                    if let subtitle = treatment.subtitle {
+                    if let subtitle = detail ?? treatment.subtitle {
                         Text(subtitle)
                             .font(.footnote)
                             .foregroundStyle(Theme.inkSecondary)

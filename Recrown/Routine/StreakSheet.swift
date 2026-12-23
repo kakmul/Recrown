@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// The streak, on a sheet from the bottom: how many days in a row the daily routine was
+/// The streak, on a sheet from the bottom: how many days in a row the day's list was
 /// ticked off, and the last seven days with a check on each one that was complete. It comes
 /// up from the flame on Home, and by itself when a tick makes the streak longer.
 struct StreakSheet: View {
     let log: RoutineLog
-    /// The treatments a day is measured against.
-    let daily: [Treatment]
+    /// What a day is measured against.
+    let plan: RoutinePlan
 
     @Environment(\.dismiss) private var dismiss
     @State private var height: CGFloat = 440
@@ -16,10 +16,10 @@ struct StreakSheet: View {
 
     var body: some View {
         let today = calendar.startOfDay(for: .now)
-        let streak = log.streak(daily: daily)
-        let doneToday = log.isComplete(on: today, daily: daily)
+        let streak = log.streak(plan: plan)
+        let doneToday = log.isComplete(on: today, plan: plan)
         let days = RoutineLog.lastDays(7)
-        let complete = days.filter { log.isComplete(on: $0, daily: daily) }
+        let complete = days.filter { log.isComplete(on: $0, plan: plan) }
 
         VStack(spacing: 0) {
             Image(systemName: "flame.fill")
@@ -93,8 +93,8 @@ struct StreakSheet: View {
             return "Today is done. Come back tomorrow to keep it going."
         }
         return streak > 0
-            ? "Tick off everything in your daily routine today to keep it going."
-            : "Tick off everything in your daily routine today to start a streak."
+            ? "Tick off everything on today’s list to keep it going."
+            : "Tick off everything on today’s list to start a streak."
     }
 }
 
@@ -102,7 +102,7 @@ struct StreakSheet: View {
 #Preview {
     Color.clear
         .sheet(isPresented: .constant(true)) {
-            StreakSheet(log: ScanSamples.routineLog(), daily: UserProfile.sample.dailyTreatments)
+            StreakSheet(log: ScanSamples.routineLog(), plan: RoutinePlan(profile: .sample))
         }
 }
 #endif

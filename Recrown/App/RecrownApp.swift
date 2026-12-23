@@ -64,7 +64,7 @@ struct RootView: View {
     /// True once the rating page has been shown and left.
     @AppStorage("recrown.hasSeenRating") private var hasSeenRating = false
     @Environment(Store.self) private var store
-    @State private var profile: UserProfile? = DebugOptions.startProfileOverride ?? ProfileStore.load()
+    @State private var profile: UserProfile? = DebugOptions.startProfileOverride ?? ProfileStore.loadAddingCare()
     /// Where the person is after onboarding. It isn't remembered: quitting partway lands on
     /// Home, which offers the baseline scan again if it wasn't taken.
     @State private var followUp: FollowUp? = DebugOptions.startFollowUp
@@ -108,7 +108,11 @@ struct RootView: View {
                 OnboardingFlowView(
                     startAt: DebugOptions.startStep,
                     profile: DebugOptions.startProfile
-                ) { finished, scan in
+                ) { answered, scan in
+                    // The answers on washing and styling decide which care items start
+                    // out in the routine.
+                    var finished = answered
+                    finished.addCareOnce()
                     ProfileStore.save(finished)
                     profile = finished
                     baseline = scan

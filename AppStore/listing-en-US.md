@@ -161,7 +161,7 @@ DELETING DATA
 Profile > "Delete all my data" removes everything from the device and, as long as the device still holds the anonymous identifier, from our cloud storage, including that identifier. If the identifier was lost (for example on a new iPhone without the old keychain), the app says so in Profile and the privacy policy explains how to have that copy removed by email. A single later scan can be deleted from its own page. Profile opens once a subscription is active. Without one, the privacy policy explains how to have the cloud copy removed by email.
 
 HEALTH
-The app does not measure hair density and does not diagnose or treat any condition. The routine is a log of what the user ticks off. It gives no treatment advice.
+The app does not measure hair density and does not diagnose or treat any condition. The routine is a log of what the user ticks off. Under it, the Routine tab has a care guide: general information on washing and on common hair loss treatments, taken from US product labels and the American Academy of Dermatology, with a link to the source on each page. What it lists is chosen by the user's onboarding answers, not by the scans. It says which treatments need a prescription, and every page tells the user to talk to a doctor or pharmacist before starting, changing or stopping a treatment.
 
 SUBSCRIPTIONS
 Recrown Plus is offered yearly (7-day free trial) and monthly. "Restore purchases" is on the offer screen and in Profile.
