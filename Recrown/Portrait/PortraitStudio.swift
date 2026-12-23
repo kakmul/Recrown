@@ -51,7 +51,7 @@ final class PortraitStudio {
     /// place, so there is nothing to tell the person.
     @ObservationIgnored private var withoutViews: Set<UUID> = []
 
-    private static let agreedKey = "recrown.agreedToPortraits"
+    static let agreedKey = "recrown.agreedToPortraits"
 
     init(service: (any PortraitService)?, defaults: UserDefaults? = nil, elsewhere: URL? = nil) {
         self.service = service
@@ -284,6 +284,11 @@ final class PortraitStudio {
         try Task.checkCancellation()
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: elsewhere != nil)
         try? data.write(to: file, options: [.atomic, .completeFileProtection])
+        // A portrait kept with its scan is copied with it. The stand-in's pictures never are:
+        // they aren't in a scan's folder.
+        if elsewhere == nil {
+            CloudSync.shared.kick()
+        }
         return picture
     }
 

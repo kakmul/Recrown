@@ -70,7 +70,7 @@ struct ScanDetailView: View {
                         .padding(.top, 28)
                         .reveal(appeared, delay: 0.32)
 
-                    Text("\(ScanStore.privacyNote) Recrown tracks changes over time. It doesn’t diagnose or treat any condition.")
+                    Text("\(ScanStore.privacyNote(inCloud: CloudSync.shared.keepsCopy)) Recrown tracks changes over time. It doesn’t diagnose or treat any condition.")
                         .font(.caption)
                         .foregroundStyle(Theme.inkTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -144,8 +144,15 @@ struct ScanDetailView: View {
                 dismiss()
             }
         } message: {
-            Text("Its photos are removed from this iPhone. This can’t be undone.")
+            Text(Self.deleteNote(inCloud: CloudSync.shared.keepsCopy))
         }
+    }
+
+    /// What deleting a scan removes, said before it does.
+    static func deleteNote(inCloud: Bool) -> String {
+        inCloud
+            ? "Its photos are removed from this iPhone and from Recrown’s cloud storage. This can’t be undone. \(CloudSync.offlineNote)"
+            : "Its photos are removed from this iPhone. This can’t be undone."
     }
 
     // MARK: - Pieces

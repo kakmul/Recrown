@@ -21,6 +21,8 @@ final class OnboardingModel {
     private(set) var scan: Scan?
     /// True while the scanner is up, over the scan step.
     var isScanning = false
+    /// What the words above "Start scan" said when it was tapped: the scanner opens under them.
+    @ObservationIgnored var scanAgreement = ScanAgreement()
 
     @ObservationIgnored var onFinish: (UserProfile) -> Void = { _ in }
     @ObservationIgnored let scans: ScanStore
@@ -168,6 +170,7 @@ final class OnboardingModel {
         if others.count == 1, let earlier = others.first {
             PortraitStudio.shared.drop(earlier)
             scans.delete(earlier)
+            CloudSync.shared.scanRemoved(earlier, from: scans)
         }
         scan = saved
         isScanning = false

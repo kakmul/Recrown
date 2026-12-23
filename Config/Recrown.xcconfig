@@ -9,6 +9,16 @@ OPENAI_API_KEY =
 // release build, uses this server.
 SCAN_SERVICE_HOST = recrown-five.vercel.app
 
+// Where a copy of what the app holds is kept, once the person has agreed to it: the Supabase
+// project with the rows, and the Cloudflare Worker in front of the bucket with the pictures
+// (supabase/ and cloudflare/ in this repository). Host names only. The key is the project's
+// publishable one, which is made to ship inside apps: row level security decides what it
+// reaches, and the bucket has no key in the app at all. A build with one of the three left
+// empty keeps everything on the phone.
+CLOUD_DATABASE_HOST = tdcbweijydflveexsyas.supabase.co
+CLOUD_DATABASE_KEY = sb_publishable_ebQS1ZSDK5b3JpBPHDJlaA_3RBwd_zW
+CLOUD_PHOTO_HOST = recrown-photos.pimple.workers.dev
+
 #include? "Secrets.xcconfig"
 
 // A release build never carries the key, whatever Secrets.xcconfig says.

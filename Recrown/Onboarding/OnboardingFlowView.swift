@@ -66,7 +66,7 @@ struct OnboardingFlowView: View {
             }
         ) {
             // The scan step has already said what is coming, so this opens on the camera.
-            ScanFlowView(store: model.scans, showsIntro: false, replacesBaseline: true) { saved in
+            ScanFlowView(store: model.scans, showsIntro: false, replacesBaseline: true, accepting: model.scanAgreement) { saved in
                 model.scanFinished(saved)
             } onCancel: {
                 model.scanCanceled()
@@ -165,13 +165,15 @@ private struct OnboardingFooter: View {
 
     var body: some View {
         let step = model.step
-        let asksToAgree = step == .scan && PortraitStudio.shared.drawsNextScan(in: model.scans, replacingBaseline: true)
+        let agreement = step == .scan ? ScanAgreement.next(in: model.scans, replacingBaseline: true) : ScanAgreement()
+        let asksToAgree = agreement.isAsked
         VStack(spacing: 4) {
             if asksToAgree {
-                PortraitAgreement()
+                PortraitAgreement(agreement: agreement)
                     .padding(.bottom, 10)
             }
             Button {
+                model.scanAgreement = agreement
                 model.primaryTapped()
             } label: {
                 Text(step.primaryTitle)

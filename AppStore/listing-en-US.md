@@ -63,7 +63,7 @@ MADE FOR YOU IF
 • You want dated photos to show your dermatologist
 
 YOUR DATA
-There's no account to create. Your scans, plan and routine log are stored on your iPhone, and you can delete them at any time. The photos of your first scan are sent to OpenAI, which draws your AI portraits. Later scans are never sent.
+There's no account to create. Your scans, name, answers and routine log are stored on your iPhone. Once you take a scan, a copy is kept in Recrown's own cloud storage. The photos of your first scan are also sent to OpenAI, which draws your AI portraits. Later scans are never sent to OpenAI. With Plus, you can delete a later scan on its own, or all your data at once, inside the app: from your iPhone and from the cloud storage. Deleting the app doesn't remove the cloud copy.
 
 RECROWN PLUS
 Recrown is free to download and your first scan is included. A Recrown Plus subscription is needed to go on from there: the routine log, new scans and comparisons. Choose yearly or monthly. The yearly plan starts with a 7-day free trial for new subscribers.
@@ -122,7 +122,19 @@ Nama grup: Recrown Plus. Deskripsi lama ("Unlimited 3D scans, comparisons and tr
 | What's New | Tidak ada untuk versi pertama |
 | Regulated medical device | Harus dideklarasikan untuk kategori Health & Fitness. Usulan: bukan alat medis, karena app tidak mendiagnosis atau mengobati. Keputusan akhirnya di kamu. |
 
-**App Privacy:** isi "Photos or Videos", tujuan "App Functionality", tidak untuk tracking, karena lima foto scan pertama dikirim ke OpenAI untuk potret AI. Kode tidak berisi analytics atau iklan, dan jawaban onboarding tidak dikirim ke mana pun. Status "linked to user" bergantung pada kebijakan penyimpanan OpenAI, jadi cek dulu sebelum menjawab.
+**App Privacy** (berlaku sejak app menyimpan salinan di cloud, 23 Desember 2026): semua jenis di bawah ini dijawab "collected", tujuan "App Functionality", "linked to the user" (terikat ke pengenal acak milik tiap salinan app), dan tidak untuk tracking. Daftarnya sama dengan `Recrown/PrivacyInfo.xcprivacy`.
+
+| Jenis data di App Store Connect | Isinya di Recrown |
+|---|---|
+| Photos or Videos | Foto setiap scan dan potret AI, disimpan di Cloudflare R2. Lima foto scan pertama juga dikirim ke OpenAI. |
+| Name | Nama depan yang diketik di onboarding. |
+| Health | Jawaban onboarding tentang rambut dan kesehatan: kerontokan, riwayat keluarga, perawatan dan obat, stres. |
+| Other User Content | Jawaban lain, jadwal scan dan catatan rutinitas harian. |
+| User ID | Pengenal acak dari sign-in anonim Supabase. |
+| Product Interaction | Sudah selesai onboarding atau belum, sudah melihat halaman rating atau belum. |
+| Other Diagnostic Data | Model iPhone, versi iOS, versi app, zona waktu. |
+
+Kode tidak berisi analytics atau iklan. Jawaban ini belum diisi di App Store Connect.
 
 **Age rating:** jawab apa adanya. App menyebut obat dan perawatan rambut, jadi bagian informasi medis atau perawatan jangan diisi "None".
 
@@ -138,9 +150,15 @@ HOW TO TEST
 4. After the scan summary, the app shows the Recrown Plus offer. The tabs (Home, Progress, Routine, Profile) open once a subscription is active, so please subscribe with a sandbox account.
 5. The next scan opens when it is due (2 weeks, 1 month or 3 months after the last one, as chosen in Profile). This is intended.
 
-PHOTOS
-The photos are stored on the device, and the light and focus check runs there. When the first scan is finished, its five photos are sent, through our own server, to OpenAI, which draws a clear picture of each view and an illustration of the user with fuller hair. The app asks for permission before the first photo is taken: the text above the "Start scan" button names OpenAI, says what is sent and why, links to the privacy policy, and says that tapping the button means agreeing. If the user taps "Not now", nothing is sent. Later scans are never sent.
+PHOTOS AND DATA
+The photos are stored on the device, and the light and focus check runs there. The app asks for permission before the first photo is taken: the text above the "Start scan" button says what is stored and where, and what is sent to OpenAI and why, links to the privacy policy, and says that tapping the button means agreeing. It covers two things:
+1. A copy in our own storage. Once that scan is saved, the app keeps a copy of the user's photos, first name, onboarding answers (they include answers about hair loss, family history, treatments and stress), routine log and basic device details (model, iOS and app version, time zone) in our own cloud storage: the rows in a Supabase database, the pictures in a private Cloudflare R2 bucket. There is no login. The app signs in anonymously with a random identifier that it keeps in the keychain, and no other user or copy of the app can read or change it. We run the service and have access to it. The app only writes this copy. It does not read it back.
+2. OpenAI. When the first scan is finished, its five photos are sent, through our own server, to OpenAI, which draws a clear picture of each view and an illustration of the user with fuller hair. Later scans are never sent to OpenAI.
+If the user taps "Not now", or leaves the camera before the scan is saved, nothing is stored in the cloud and nothing is sent.
 The illustration appears on the offer screen as "Month 6" under the words "Illustration only, not a real result." It is not a prediction.
+
+DELETING DATA
+Profile > "Delete all my data" removes everything from the device and, as long as the device still holds the anonymous identifier, from our cloud storage, including that identifier. If the identifier was lost (for example on a new iPhone without the old keychain), the app says so in Profile and the privacy policy explains how to have that copy removed by email. A single later scan can be deleted from its own page. Profile opens once a subscription is active. Without one, the privacy policy explains how to have the cloud copy removed by email.
 
 HEALTH
 The app does not measure hair density and does not diagnose or treat any condition. The routine is a log of what the user ticks off. It gives no treatment advice.
@@ -152,10 +170,16 @@ Recrown Plus is offered yearly (7-day free trial) and monthly. "Restore purchase
 ## Yang harus beres sebelum submit
 
 1. **Teks paywall dan onboarding sudah cocok dengan app** (22 Desember 2026): tidak ada lagi janji kepadatan rambut, tren per zona, atau scan tanpa batas. Gambar "Month 1" dan "Month 6" di paywall masih memperlihatkan rambut lebih lebat, dengan tulisan "Illustration only, not a real result."
-2. ~~Belum ada persetujuan untuk mengirim foto ke AI pihak ketiga.~~ Beres, dengan catatan: persetujuannya berupa tulisan di atas tombol "Start scan" yang menyebut OpenAI, bukan pertanyaan tersendiri. Apple meminta izin yang eksplisit, jadi reviewer masih bisa meminta langkah terpisah.
+2. ~~Belum ada persetujuan untuk mengirim foto ke AI pihak ketiga.~~ Beres, dengan catatan: persetujuannya berupa tulisan di atas tombol "Start scan" yang menyebut OpenAI, bukan pertanyaan tersendiri. Apple meminta izin yang eksplisit, jadi reviewer masih bisa meminta langkah terpisah. Sejak 23 Desember 2026 tulisan yang sama juga menjadi persetujuan untuk salinan di cloud (foto, nama, jawaban tentang rambut dan kesehatan, catatan rutinitas, detail iPhone).
 3. **Privacy policy sudah terbit** di https://recrown-five.vercel.app/privacy dan terbuka dari dalam app (`AppLinks.privacy`). URL-nya belum diisi di App Store Connect.
 4. **Halaman support sudah terbit** di https://recrown-five.vercel.app/support. URL-nya belum diisi di App Store Connect.
 5. **Server untuk potret AI harus di-deploy dulu.** Build rilis tidak membawa API key; permintaannya lewat `web/app/api/portraits`, dan versi yang tayang belum mengenal potret baru.
 6. **Produk subscription belum dibuat di App Store Connect.** App-nya sendiri sudah ada sejak 22 Desember 2026 (Apple ID `6850541370`, bundle ID `com.recrown.app`, SKU `recrown-ios`). Yang sudah terisi: nama, subtitle, kategori, promo text, deskripsi, keywords dan screenshot. Yang belum: support URL, privacy policy URL, copyright, catatan review, kontak review, age rating, App Privacy, harga dan build. Baris privacy policy belum ikut di deskripsi yang diunggah. URL-nya sekarang ada, jadi tinggal ditambahkan.
 7. **Hak atas wajah di gambar contoh belum dipastikan.** Kepala itu tampil di app, di website dan di screenshot.
+8. **Screenshot 07 belum cocok dengan app yang menyimpan salinan di cloud.** Teksnya "Your record is stored on your iPhone" (`AppStore/screenshots/compose.mjs`) dan gambarnya diambil sebelum ada salinan cloud. Ganti teksnya, ambil ulang halaman Profile, lalu unggah ulang sebelum build dengan cloud dikirim untuk review.
+9. **Hapus data tanpa Recrown Plus masih lewat email.** Halaman Profile baru terbuka setelah berlangganan, jadi orang tanpa Plus tidak punya tombol hapus di dalam app untuk salinan cloud-nya. Reviewer bisa mempersoalkan ini.
+10. **Website belum di-deploy ulang.** Halaman privacy dan support di repo sudah menjelaskan salinan cloud; versi yang tayang belum.
+11. **Tujuan salinan cloud belum ditulis di mana pun.** Kalimat di atas "Start scan" dan halaman privacy menyebut apa yang disimpan dan di mana, tapi belum untuk apa. Pemilik app yang menentukan tujuannya, lalu kalimatnya ditambahkan di `Recrown/Portrait/PortraitNote.swift` dan di bagian "cloud" halaman privacy.
+12. **"Allow anonymous sign-ins" harus menyala di project Supabase `recrownapp`** (Authentication > Sign In / Providers). Tanpa itu app tidak bisa sign in, dan tidak ada yang tersalin.
+13. **Build yang dikirim harus punya tiga nilai `CLOUD_` di `Config/Recrown.xcconfig`.** Kalau salah satunya kosong, build itu tidak menyimpan salinan sama sekali, padahal website dan listing bilang ada. Tes `testThisBuildKnowsWhereItsCloudIs` menjaga ini.
 8. **Merek dagang "Recrown" belum dicek.**

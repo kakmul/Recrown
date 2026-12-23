@@ -47,6 +47,12 @@ struct ScanJourney: View {
     }
 }
 
+/// Holds the agreement a scan was started under until that scan is saved.
+@MainActor
+private final class AcceptedAgreement {
+    var agreement: ScanAgreement?
+}
+
 /// The scanner: five guided photos of the head, each one reviewed before the next.
 struct ScanFlowView: View {
     /// False opens on the camera, for a caller that has already said what the scan asks for.
@@ -56,25 +62,38 @@ struct ScanFlowView: View {
 
     @State private var model: ScanModel
     @State private var confirmsLeaving = false
-    /// True for a first scan, whose photos are sent to have the portraits drawn.
-    private let sendsPhotos: Bool
+    /// What starting this scan agrees to: a first scan's photos are sent to have the portraits
+    /// drawn, and the first one after the app began keeping a copy in the cloud says so. Worked
+    /// out afresh whenever the page is drawn, since what there is to agree to can change while
+    /// it is up.
+    private let agreement: ScanAgreement
+    /// What was agreed to, as the words stood when the button was tapped.
+    @State private var accepted: AcceptedAgreement
 
     init(
         store: ScanStore = .shared,
         showsIntro: Bool = true,
         replacesBaseline: Bool = false,
+        accepting shown: ScanAgreement? = nil,
         onFinish: @escaping (Scan) -> Void,
         onCancel: @escaping () -> Void
     ) {
         let model = ScanModel(store: store)
+        let accepted = AcceptedAgreement()
         model.onFinish = { scan in
             // Sent at once, so the portraits are ready by the time a page shows them. Does
             // nothing for a later scan.
             PortraitStudio.shared.prepare(scan, in: store)
+            // A copy is kept from the first scan that was started under the words saying so.
+            accepted.agreement?.scanSaved()
+            // And this scan's, for someone who agreed to one before.
+            CloudSync.shared.kick()
             onFinish(scan)
         }
         _model = State(initialValue: model)
-        sendsPhotos = PortraitStudio.shared.drawsNextScan(in: store, replacingBaseline: replacesBaseline)
+        _accepted = State(initialValue: accepted)
+        // A page that has already shown the words and taken the tap hands over what they said.
+        agreement = shown ?? ScanAgreement.next(in: store, replacingBaseline: replacesBaseline)
         self.showsIntro = showsIntro
         self.onCancel = onCancel
     }
@@ -83,7 +102,7 @@ struct ScanFlowView: View {
         ZStack {
             ImmersiveBackdrop()
             if showsIntro && model.phase == .intro {
-                ScanIntro(sendsPhotos: sendsPhotos, onStart: begin, onSkip: onCancel)
+                ScanIntro(agreement: agreement, onStart: begin, onSkip: onCancel)
                     .transition(.opacity)
             } else {
                 ScanCapture(model: model, onClose: close)
@@ -119,11 +138,10 @@ struct ScanFlowView: View {
     }
 
     /// The start button was tapped, here or on the page that opened this. Both say above it
-    /// where a first scan's photos go.
+    /// where the photos go.
     private func begin() {
-        if sendsPhotos {
-            PortraitStudio.shared.agree()
-        }
+        accepted.agreement = agreement
+        agreement.accept()
         model.begin()
     }
 
@@ -140,14 +158,17 @@ struct ScanFlowView: View {
 
 /// What the scan asks for: the five views and how to get good photos of them.
 struct ScanIntroContent: View {
-    /// True where `PortraitAgreement` stands below and says the rest about the photos.
+    /// True where `PortraitAgreement` stands below and says that this scan's photos go to OpenAI.
     var hasAgreement = PortraitStudio.shared.drawsNextScan(in: .shared)
+    /// True where the photos of this scan are also kept in the cloud: starting it agrees to
+    /// that, for someone who hasn't yet.
+    var inCloud = CloudSync.shared.isAvailable
 
     private var tips: [(symbol: String, text: String)] { [
         (symbol: "sun.max", text: "Stand in bright, even light."),
         (symbol: "comb", text: "Dry hair, worn the way you usually wear it."),
         (symbol: "mappin.and.ellipse", text: "Same spot each time makes scans easier to compare."),
-        (symbol: "lock", text: hasAgreement ? ScanStore.storageNote : ScanStore.privacyNote),
+        (symbol: "lock", text: hasAgreement ? ScanStore.storageNote(inCloud: inCloud) : ScanStore.privacyNote(inCloud: inCloud)),
     ] }
 
     var body: some View {
@@ -220,13 +241,13 @@ struct ScanIntroContent: View {
 
 /// The introduction with its own buttons, shown before the camera is.
 private struct ScanIntro: View {
-    let sendsPhotos: Bool
+    let agreement: ScanAgreement
     var onStart: () -> Void
     var onSkip: () -> Void
 
     var body: some View {
         ScrollView {
-            ScanIntroContent(hasAgreement: sendsPhotos)
+            ScanIntroContent(hasAgreement: agreement.sendsPhotos)
                 .padding(.horizontal, Theme.screenPadding)
                 .padding(.top, 28)
                 .padding(.bottom, 28)
@@ -235,8 +256,8 @@ private struct ScanIntro: View {
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 4) {
-                if sendsPhotos {
-                    PortraitAgreement()
+                if agreement.isAsked {
+                    PortraitAgreement(agreement: agreement)
                         .padding(.bottom, 10)
                 }
                 Button("Start scan", action: onStart)
@@ -245,10 +266,10 @@ private struct ScanIntro: View {
                     .buttonStyle(QuietButtonStyle())
             }
             .padding(.horizontal, Theme.screenPadding)
-            .padding(.top, sendsPhotos ? AgreementBackdrop.fade : 16)
+            .padding(.top, agreement.isAsked ? AgreementBackdrop.fade : 16)
             .padding(.bottom, 10)
             .background {
-                if sendsPhotos {
+                if agreement.isAsked {
                     AgreementBackdrop(color: Theme.stage)
                 } else {
                     // Lets the list dissolve behind the buttons instead of being cut off.

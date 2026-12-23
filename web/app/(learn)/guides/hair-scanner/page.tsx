@@ -76,8 +76,9 @@ export default function Page() {
           We make Recrown, so here are our own answers. It’s a photo record: five guided photos, dated and kept together.
           It gives you no score, builds no 3D model and doesn’t measure density. You compare the photos yourself. The first
           scan is free to see, and later scans, comparisons and the routine log need a paid subscription. There’s no
-          account, and your photos are stored on your iPhone. The one exception: the
-          photos of your first scan go to OpenAI, which draws AI portraits of you. It’s a picture, not a measurement.
+          account to make. Your photos are stored on your iPhone, with a copy in Recrown’s own cloud storage once you
+          take a scan. The photos of your first scan also go to OpenAI, which draws AI portraits of you. It’s a picture,
+          not a measurement.
         </p>
         <p>
           Prefer no app at all? The <Link href="/tools/hair-photo-check">hair photo check</Link> and the{" "}

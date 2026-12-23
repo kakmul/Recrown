@@ -6,7 +6,7 @@ import SwiftUI
 struct ProfileView: View {
     let profile: UserProfile
     var onUpdateProfile: (UserProfile) -> Void
-    /// Clears everything on this phone and starts over.
+    /// Clears everything on this phone, and the copy in the cloud, and starts over.
     var onStartOver: () -> Void
 
     @Environment(Store.self) private var store
@@ -110,7 +110,7 @@ struct ProfileView: View {
                 section("Your data", icon: "lock") {
                     HStack(alignment: .top, spacing: 14) {
                         SymbolBadge(symbol: "iphone")
-                        Text(dataNote)
+                        Text(Self.dataNote(inCloud: CloudSync.shared.keepsCopy, lostEarlier: CloudSync.shared.hasLostCopy))
                             .font(.subheadline)
                             .foregroundStyle(Theme.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -181,7 +181,7 @@ struct ProfileView: View {
         .confirmationDialog("Delete all your data?", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete everything", role: .destructive, action: onStartOver)
         } message: {
-            Text("Your scans, plan and routine log are removed from this iPhone, and Recrown starts over. This can’t be undone. A subscription isn’t cancelled by this.")
+            Text(Self.deleteNote(inCloud: CloudSync.shared.keepsCopy, lostEarlier: CloudSync.shared.hasLostCopy))
         }
         .alert(item: $notice) { notice in
             if notice.offersSettings, let url = URL(string: UIApplication.openSettingsURLString) {
@@ -248,8 +248,28 @@ struct ProfileView: View {
         return "On the day your next scan is due: \(due.formatted(date: .abbreviated, time: .omitted))."
     }
 
-    /// Where the person's data is, said in full.
-    private let dataNote = "Your photos, plan and routine log are stored on this iPhone, and there’s no account. The photos of your first scan are sent to OpenAI to draw your AI portraits."
+    /// Where the person's data is, said in full. `inCloud` once they have agreed to the copy
+    /// `CloudSync` keeps. `lostEarlier` when a copy it kept before may still be there, out of
+    /// this phone's reach.
+    static func dataNote(inCloud: Bool, lostEarlier: Bool = false) -> String {
+        let place = inCloud
+            ? "Your photos, name, answers, plan and routine log are stored on this iPhone and in Recrown’s cloud storage. There’s no account to sign in to."
+            : "Your photos, plan and routine log are stored on this iPhone, and there’s no account."
+        let lost = lostEarlier ? " \(CloudSync.lostNote)" : ""
+        return place + " The photos of your first scan are sent to OpenAI to draw your AI portraits." + lost
+    }
+
+    /// What "Delete all my data" removes, said before it does. The copy in the cloud can only
+    /// go while the phone is online, and only this app can ask for it.
+    static func deleteNote(inCloud: Bool, lostEarlier: Bool = false) -> String {
+        let place = inCloud ? "this iPhone and from Recrown’s cloud storage" : "this iPhone"
+        let offline = inCloud ? " \(CloudSync.offlineNote)" : ""
+        // What this phone can't reach, it can't remove.
+        let lost = lostEarlier
+            ? " An earlier copy that may still be in Recrown’s cloud storage can’t be reached from this iPhone, so this doesn’t remove it. To have it removed, write to us. The privacy policy says how."
+            : ""
+        return "Your scans, plan and routine log are removed from \(place), and Recrown starts over. This can’t be undone.\(offline)\(lost) A subscription isn’t cancelled by this."
+    }
 
     private static var version: String {
         let info = Bundle.main.infoDictionary
@@ -530,13 +550,24 @@ struct NameEditor: View {
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .strokeBorder(isFocused ? Theme.brand : Theme.stroke, lineWidth: isFocused ? 1.5 : 1)
                 }
-            Text("It stays on this iPhone.")
+            Text(Self.note(inCloud: CloudSync.shared.keepsCopy, asksLater: CloudSync.shared.isAvailable))
                 .font(.footnote)
                 .foregroundStyle(Theme.inkSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { isFocused = true }
         .presentationDetents([.medium])
+    }
+
+    /// Where the name is kept. `asksLater` in a build that keeps a copy in the cloud, before
+    /// the person has agreed to it: it stays on the phone only until their next scan.
+    static func note(inCloud: Bool, asksLater: Bool = false) -> String {
+        if inCloud {
+            return "It’s stored with your plan, on this iPhone and in Recrown’s cloud storage."
+        }
+        return asksLater
+            ? "It’s stored on this iPhone. Once you take a scan, a copy is kept in Recrown’s cloud storage too."
+            : "It stays on this iPhone."
     }
 }
 

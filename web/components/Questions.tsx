@@ -39,12 +39,12 @@ const questions = [
   {
     ask: "Do my photos leave my iPhone?",
     answer:
-      "Those of your first scan do. When you finish it, they go to OpenAI, which draws your AI portraits. The app tells you before you start. Later scans aren’t sent: they’re stored in the app, and the light and focus check runs on the iPhone itself. If you back up your iPhone, the backup includes them.",
+      "Yes. Once you take a scan, the app keeps a copy of your photos, with your name and answers, in Recrown’s own cloud storage. The photos of your first scan also go to OpenAI, which draws your AI portraits. The app tells you both before you start. Later scans aren’t sent to OpenAI, and the light and focus check runs on the iPhone itself. If you back up your iPhone, the backup includes your photos too.",
   },
   {
     ask: "Can I delete my scans?",
     answer:
-      "Yes. With Recrown Plus you can delete a later scan on its own, or all your data at once in Profile. Without it, delete the app: that removes everything it stored on your iPhone.",
+      "Yes. With Recrown Plus you can delete a later scan on its own, or all your data at once in Profile, from your iPhone and from the cloud storage. Without it, deleting the app removes the photos and answers it stored on your iPhone, but not the cloud copy: write to us to have that removed.",
   },
   {
     ask: "Which iPhones does it run on?",

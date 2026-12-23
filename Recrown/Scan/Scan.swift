@@ -94,12 +94,19 @@ nonisolated struct ScanStore: Sendable {
         root: URL.applicationSupportDirectory.appending(path: "Scans", directoryHint: .isDirectory)
     )
 
-    /// The part of the note below that holds for every photo.
-    static let storageNote = "Your photos are stored on this iPhone."
+    /// The part of the note below that holds for every photo. `inCloud` where a copy is kept
+    /// there as well, which `CloudSync` does once the person has agreed to it.
+    static func storageNote(inCloud: Bool) -> String {
+        inCloud
+            ? "Your photos are stored on this iPhone and in Recrown’s cloud storage."
+            : "Your photos are stored on this iPhone."
+    }
 
-    /// Where the photos are, said to the person. The one thing that sends a photo anywhere is
-    /// `PortraitStudio`, after they have agreed to it.
-    static let privacyNote = storageNote + " Only those of your first scan are sent to OpenAI, to draw your AI portraits."
+    /// Where the photos are, said to the person. Besides that copy, the one thing that sends a
+    /// photo anywhere is `PortraitStudio`, after they have agreed to it.
+    static func privacyNote(inCloud: Bool) -> String {
+        storageNote(inCloud: inCloud) + " Only those of your first scan are sent to OpenAI, to draw your AI portraits."
+    }
 
     /// Writes the photos and their description, and hands back the scan they make up.
     func save(_ shots: [ScanAngle: Shot], date: Date = .now) throws -> Scan {

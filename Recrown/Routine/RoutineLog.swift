@@ -157,10 +157,19 @@ final class RoutineStore {
         log.toggle(treatment, on: date)
         guard let defaults, let data = try? JSONEncoder().encode(log) else { return }
         defaults.set(data, forKey: Self.key)
+        // The copy in the cloud follows what is saved.
+        CloudSync.shared.kick()
     }
 
     /// Forgets the saved log, for when everything else is cleared too.
     static func clearSaved(in defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: key)
+    }
+
+    /// The log as it is saved, for the copy kept in the cloud: empty when none is, and nil
+    /// when what is there can't be read.
+    static func saved(in defaults: UserDefaults = .standard) -> RoutineLog? {
+        guard let data = defaults.data(forKey: key) else { return RoutineLog() }
+        return try? JSONDecoder().decode(RoutineLog.self, from: data)
     }
 }

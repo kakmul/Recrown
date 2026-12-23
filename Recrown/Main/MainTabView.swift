@@ -53,6 +53,8 @@ final class MainModel {
 
     func delete(_ scan: Scan) {
         store.delete(scan)
+        // Its copy in the cloud goes with it.
+        CloudSync.shared.scanRemoved(scan, from: store)
         reload()
     }
 

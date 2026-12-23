@@ -70,6 +70,7 @@ struct RootView: View {
     @State private var followUp: FollowUp? = DebugOptions.startFollowUp
     /// The scan the onboarding ended with, for its summary.
     @State private var baseline: Scan?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -120,9 +121,23 @@ struct RootView: View {
                             : FollowUp.afterSummary(isPlus: store.isPlus, hasSeenRating: hasSeenRating)
                         hasOnboarded = true
                     }
+                    CloudSync.shared.kick()
                 }
                 .transition(.opacity)
             }
+        }
+        // What changed while the app was away, or couldn't be sent then, goes when it is opened.
+        // It does nothing for someone who hasn't agreed to a copy in the cloud.
+        .task {
+            CloudSync.shared.kick()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                CloudSync.shared.kick()
+            }
+        }
+        .onChange(of: hasSeenRating) {
+            CloudSync.shared.kick()
         }
         #if DEBUG
         .task {
@@ -179,6 +194,7 @@ struct RootView: View {
     private func updateProfile(_ changed: UserProfile) {
         ProfileStore.save(changed)
         profile = changed
+        CloudSync.shared.kick()
     }
 
     /// The scan the summary is of: the one the onboarding ended with, or after a launch,
@@ -212,12 +228,14 @@ struct RootView: View {
         }
     }
 
-    /// Clears everything the app keeps on this phone and shows the onboarding again.
+    /// Clears everything the app keeps on this phone, and the copy of it in the cloud, and
+    /// shows the onboarding again.
     private func restartOnboarding() {
         PortraitStudio.shared.reset()
         ScanStore.shared.clear()
         ProfileStore.clear()
         RoutineStore.clearSaved()
+        CloudSync.shared.eraseEverything()
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [ScanReminders.identifier])
         profile = nil
         baseline = nil

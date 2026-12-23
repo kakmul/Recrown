@@ -189,10 +189,13 @@ final class PortraitTests: XCTestCase {
     }
 
     func testTheAgreementNamesWhoGetsThePhotos() {
-        let words = String(PortraitAgreement.words.characters)
-        XCTAssertTrue(words.contains("By tapping Start scan, you agree"))
-        XCTAssertTrue(words.contains("OpenAI, an outside AI service"))
-        XCTAssertTrue(words.contains("fuller hair"))
+        for agreement in [ScanAgreement(sendsPhotos: true), ScanAgreement(sendsPhotos: true, keepsCopy: true)] {
+            let words = String(PortraitAgreement.words(for: agreement).characters)
+            XCTAssertTrue(words.contains("By tapping Start scan, you agree"))
+            XCTAssertTrue(words.contains("OpenAI, an outside AI service"))
+            XCTAssertTrue(words.contains("fuller hair"))
+            XCTAssertTrue(words.hasSuffix("Privacy policy"))
+        }
     }
 
     func testTheFullerPortraitIsDrawnFromTheClearOne() async throws {

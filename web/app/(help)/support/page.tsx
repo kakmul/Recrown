@@ -85,22 +85,28 @@ export default function Support() {
             <section>
               <h3>How do I delete my scans?</h3>
               <p>
-                In Profile, tap “Delete all my data”. To remove a single later scan, open it and tap “Delete this scan”.
-                If you don’t have Recrown Plus, delete the app, which removes everything it stored on your iPhone.
+                In Profile, tap “Delete all my data”. That removes them from your iPhone and from Recrown’s cloud
+                storage. To remove a single later scan, open it and tap “Delete this scan”. If you don’t have Recrown
+                Plus, deleting the app removes the photos and answers it stored on your iPhone, but not the cloud copy.
+                The <Link href="/privacy#deleting">privacy page</Link> says how to have that removed.
               </p>
             </section>
             <section>
               <h3>I have a new iPhone</h3>
               <p>
                 Recrown has no account, so your scans move with your iPhone’s own data: transfer it directly from the old
-                phone, or restore a backup. If Recrown Plus is locked afterwards, tap Restore purchases.
+                phone, or restore a backup. The app can’t yet bring them back from its cloud storage. If Recrown Plus is
+                locked afterwards, tap Restore purchases. If the new iPhone doesn’t get the old one’s keychain, the app
+                can no longer reach the copy it kept in the cloud: it asks again before it starts a new one, and the
+                privacy policy says how to have the earlier one removed.
               </p>
             </section>
             <section>
               <h3>Where do my photos go?</h3>
               <p>
-                They’re stored on your iPhone. The photos of your first scan are also sent to OpenAI, which draws your AI
-                portraits. The <Link href="/privacy">privacy page</Link> has the details.
+                They’re stored on your iPhone, and once you take a scan a copy is kept in Recrown’s own cloud storage.
+                The photos of your first scan are also sent to OpenAI, which draws your AI portraits. The{" "}
+                <Link href="/privacy">privacy page</Link> has the details.
               </p>
             </section>
           </div>

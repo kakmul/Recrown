@@ -591,17 +591,17 @@ nonisolated extension UserProfile {
 nonisolated enum ProfileStore {
     private static let key = "recrown.profile.v1"
 
-    static func load() -> UserProfile? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+    static func load(from defaults: UserDefaults = .standard) -> UserProfile? {
+        guard let data = defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(UserProfile.self, from: data)
     }
 
-    static func save(_ profile: UserProfile) {
+    static func save(_ profile: UserProfile, to defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(profile) else { return }
-        UserDefaults.standard.set(data, forKey: key)
+        defaults.set(data, forKey: key)
     }
 
-    static func clear() {
-        UserDefaults.standard.removeObject(forKey: key)
+    static func clear(from defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: key)
     }
 }

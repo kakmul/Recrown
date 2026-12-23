@@ -3,15 +3,15 @@ import s from "./DataPath.module.css";
 const stops = [
   {
     where: "Your iPhone",
-    what: "Your scans, your plan and your routine log are stored here. There’s no account to create, and you can delete it all at any time.",
+    what: "Your scans, your plan and your routine log are stored here, and in your iPhone’s backup if you make one. There’s no account to create.",
   },
   {
-    where: "Your backup",
-    what: "If you back up your iPhone, the backup includes your scans. Apple keeps it, or the computer you back up to.",
+    where: "Recrown’s cloud storage",
+    what: "Once you take a scan, a copy of your photos, name, answers and routine log is kept here. Deleting your data in the app removes it here too.",
   },
   {
     where: "OpenAI",
-    what: "Gets the photos of your first scan and draws your AI portraits from them. Later scans are never sent.",
+    what: "Gets the photos of your first scan and draws your AI portraits from them. Later scans are never sent to it.",
   },
 ];
 
@@ -22,7 +22,8 @@ export function DataPath() {
         <h2 id="data-title">Where your photos go.</h2>
         <p className="lede">
           They’re pictures of your own head, so you should know. Recrown stores them on your iPhone and checks their light
-          and focus there too. The photos of your first scan also go to one outside service.
+          and focus there. Once you take a scan, it keeps a copy in its own cloud storage, and the photos of your first
+          scan also go to one outside service.
         </p>
       </div>
       <ol className={s.path}>
@@ -34,7 +35,7 @@ export function DataPath() {
         ))}
       </ol>
       <p className={`note ${s.fine}`}>
-        If you subscribe, Apple takes the payment. We don’t get your name or your card details.
+        If you subscribe, Apple takes the payment. Apple doesn’t give us your name or your card details.
       </p>
     </section>
   );

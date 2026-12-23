@@ -54,7 +54,7 @@ struct ScanSummaryView: View {
                     facts
                         .padding(.top, 16)
                         .reveal(appeared, delay: 0.3)
-                    Text("\(ScanStore.privacyNote) Recrown tracks changes over time. It doesn’t diagnose or treat any condition.")
+                    Text("\(ScanStore.privacyNote(inCloud: CloudSync.shared.keepsCopy)) Recrown tracks changes over time. It doesn’t diagnose or treat any condition.")
                         .font(.caption)
                         .foregroundStyle(Theme.inkTertiary)
                         .fixedSize(horizontal: false, vertical: true)

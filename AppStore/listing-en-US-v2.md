@@ -38,7 +38,7 @@ hairline,scanner,balding,minoxidil,progress,routine,journal,transplant,calendar,
 ## Promotional text (maks. 170 karakter)
 
 ```text promo
-Your first scan is included: five guided photos, stored on your iPhone. No account to create, no friends to invite. See it first, then decide on Plus.
+Your first scan is included: five guided photos of your hair. No account to create, no friends to invite. See it first, then decide on Plus.
 ```
 
 ## Description (maks. 4000 karakter)
@@ -78,7 +78,7 @@ MADE FOR YOU IF
 • You want a hair journal with dated photos to show your dermatologist
 
 WHERE YOUR PHOTOS GO
-No account and no ads. Your scans, plan and routine log are stored on your iPhone. The light and focus check runs on the iPhone itself. The photos of your first scan are sent to OpenAI, which draws your AI portraits. Later scans are never sent. With Plus, you can delete a later scan on its own, or all your data at once, inside the app. Deleting the app removes its data from your iPhone.
+No account and no ads. Your scans, name, answers and routine log are stored on your iPhone. Once you take a scan, a copy is kept in Recrown's own cloud storage. The light and focus check runs on the iPhone itself. The photos of your first scan are also sent to OpenAI, which draws your AI portraits. Later scans are never sent to OpenAI. With Plus, you can delete a later scan on its own, or all your data at once, inside the app: from your iPhone and from the cloud storage. Deleting the app doesn't remove the cloud copy.
 
 RECROWN PLUS
 Choose yearly or monthly. The yearly plan starts with a 7-day free trial for new subscribers.

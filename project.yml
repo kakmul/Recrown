@@ -12,6 +12,11 @@ settings:
     MARKETING_VERSION: "1.0"
     # Every upload to TestFlight needs a higher number than the one before.
     CURRENT_PROJECT_VERSION: "2"
+packages:
+  # Signs the app in to the Supabase project and writes its rows (Recrown/Cloud).
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: "2.55.9"
 targets:
   Recrown:
     type: application
@@ -37,6 +42,13 @@ targets:
         ScanServiceHost: $(SCAN_SERVICE_HOST)
         # Debug builds only: filled in from Secrets.xcconfig, always empty in a release build.
         OpenAIAPIKey: $(OPENAI_API_KEY)
+        # Where the copy of a person's data is kept; set in Config/Recrown.xcconfig.
+        CloudDatabaseHost: $(CLOUD_DATABASE_HOST)
+        CloudDatabaseKey: $(CLOUD_DATABASE_KEY)
+        CloudPhotoHost: $(CLOUD_PHOTO_HOST)
+    dependencies:
+      - package: Supabase
+        product: Supabase
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.recrown.app

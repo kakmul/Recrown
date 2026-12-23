@@ -141,8 +141,13 @@ final class ScanTests: XCTestCase {
 
     func testTheAppHasNo3DServiceAndSaysWhoGetsPhotos() {
         XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "TripoAPIKey"))
-        // Said on every page that shows photos: the AI portrait is what sends them anywhere.
-        XCTAssertTrue(ScanStore.privacyNote.contains("Only those of your first scan are sent to OpenAI"))
+        // Said on every page that shows photos: where they are kept, and that the AI portrait
+        // is what sends them to someone else.
+        for inCloud in [false, true] {
+            XCTAssertTrue(ScanStore.privacyNote(inCloud: inCloud).contains("Only those of your first scan are sent to OpenAI"))
+        }
+        XCTAssertEqual(ScanStore.storageNote(inCloud: false), "Your photos are stored on this iPhone.")
+        XCTAssertEqual(ScanStore.storageNote(inCloud: true), "Your photos are stored on this iPhone and in Recrown’s cloud storage.")
     }
 
     // MARK: - Pictures
