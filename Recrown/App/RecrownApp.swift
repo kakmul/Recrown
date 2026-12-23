@@ -258,9 +258,10 @@ struct RootView: View {
 /// - `-debugScans 3` shows the app with that many drawn sample scans, a month apart, kept
 ///   in a temporary folder, and a sample routine log that is never saved. The person's
 ///   own scans and log are left alone.
-/// - `-mockStore ready` (or `noTrial`, `loading`, `unavailable`) replaces the App Store
-///   with stand-in plans, for looking at the paywall without a StoreKit configuration.
-///   `-mockStore plus` has Recrown Plus already active.
+/// - A debug build has Recrown Plus already active, so no paywall comes up while trying
+///   the app. `-mockStore ready` (or `noTrial`, `loading`, `unavailable`) brings the
+///   paywall back with stand-in plans, without a StoreKit configuration, and
+///   `-mockStore real` talks to the App Store as a release build does.
 /// - `-mockPortraits ready` (or `slow`, `fail`) replaces the AI picture service with a
 ///   stand-in that sends nothing and hands back the example head. With
 ///   `-mockPortraitAgreed YES` it draws from a scan that is already there.
@@ -342,11 +343,13 @@ enum DebugOptions {
 
     static func makeStore() -> Store {
         #if DEBUG
-        if let name = UserDefaults.standard.string(forKey: "mockStore"),
-           let behavior = Store.MockBehavior(rawValue: name) {
-            return Store(mock: behavior)
+        let name = UserDefaults.standard.string(forKey: "mockStore")
+        if name == "real" {
+            return Store()
         }
-        #endif
+        return Store(mock: name.flatMap(Store.MockBehavior.init(rawValue:)) ?? .plus)
+        #else
         return Store()
+        #endif
     }
 }
