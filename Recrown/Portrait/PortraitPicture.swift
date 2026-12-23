@@ -259,12 +259,248 @@ struct PortraitStrip: View {
     var store = ScanStore.shared
     var spacing: CGFloat = 8
     var cornerRadius: CGFloat = 12
+    /// The view that is shown large next to the row: a tap on another one changes it. Nil
+    /// where the row is only looked at.
+    var selection: Binding<ScanAngle>?
 
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(scan.photos, id: \.angle) { photo in
-                ScanPictureView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
+                let tile = ScanPictureView(scan: scan, angle: photo.angle, store: store, cornerRadius: cornerRadius)
+                if let selection {
+                    let isSelected = selection.wrappedValue == photo.angle
+                    Button {
+                        selection.wrappedValue = photo.angle
+                    } label: {
+                        tile.overlay {
+                            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                                .strokeBorder(Theme.gold, lineWidth: 2)
+                                .opacity(isSelected ? 1 : 0)
+                        }
+                        .animation(.snappy(duration: 0.2), value: isSelected)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(photo.angle.title) view")
+                        .accessibilityHint("Shows this view large")
+                        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                    }
+                    .buttonStyle(PressScaleStyle())
+                } else {
+                    tile
+                }
             }
+        }
+    }
+}
+
+// MARK: - Zoom
+
+extension View {
+    /// Lets the picture on the stage be pinched larger and smaller, and moved around while it
+    /// is larger; a double tap goes in and back out. Nothing is added to the page: the picture
+    /// grows where it stands. Goes on the stage after its frame.
+    ///
+    /// - Parameters:
+    ///   - bleed: Points below the frame the picture already spills into.
+    ///   - top: Points at the top of the frame that lie under something else, a header for
+    ///     one, and that the enlarged picture stays out of.
+    ///   - view: Going back to the whole picture when this changes: another view was chosen.
+    func stageZoom(bleed: CGFloat = 0, top: CGFloat = 0, resetOn view: ScanAngle) -> some View {
+        modifier(StageZoom(bleed: bleed, top: top, view: view))
+    }
+}
+
+/// How large the picture is and where it has been moved to.
+nonisolated struct StagePlacement: Equatable, Sendable {
+    var scale: CGFloat = 1
+    var offset = CGSize.zero
+
+    /// The largest the picture gets.
+    static let most: CGFloat = 4
+    /// What a double tap goes to.
+    static let tapped: CGFloat = 2.5
+
+    var isEnlarged: Bool {
+        scale > 1
+    }
+
+    /// This placement after a pinch by `factor` around `point`, in a frame of `size`: what
+    /// was under the fingers stays under them. `give` lets it go a little past the limits
+    /// while the fingers are down.
+    func pinched(by factor: CGFloat, around point: CGPoint, in size: CGSize, give: CGFloat = 0) -> StagePlacement {
+        let next = min(max(scale * factor, 1 - give), Self.most * (1 + give))
+        let change = next / scale
+        let fromCenter = CGSize(width: point.x - size.width / 2, height: point.y - size.height / 2)
+        return StagePlacement(
+            scale: next,
+            offset: CGSize(
+                width: (1 - change) * fromCenter.width + change * offset.width,
+                height: (1 - change) * fromCenter.height + change * offset.height
+            )
+        )
+    }
+
+    func moved(by translation: CGSize) -> StagePlacement {
+        StagePlacement(scale: scale, offset: CGSize(width: offset.width + translation.width, height: offset.height + translation.height))
+    }
+
+    /// The placement to rest in: no smaller than the frame, no larger than `most`, and never
+    /// moved so far that the frame shows what lies beside the picture.
+    func settled(in size: CGSize) -> StagePlacement {
+        let scale = min(max(scale, 1), Self.most)
+        guard scale > 1.02 else { return StagePlacement() }
+        let reach = CGSize(width: (scale - 1) * size.width / 2, height: (scale - 1) * size.height / 2)
+        return StagePlacement(
+            scale: scale,
+            offset: CGSize(
+                width: min(max(offset.width, -reach.width), reach.width),
+                height: min(max(offset.height, -reach.height), reach.height)
+            )
+        )
+    }
+}
+
+private struct StageZoom: ViewModifier {
+    let bleed: CGFloat
+    let top: CGFloat
+    let view: ScanAngle
+
+    @State private var placement = StagePlacement()
+    /// Whether the picture rests enlarged. Only then does a finger move it, instead of the page.
+    @State private var isEnlarged = false
+    @State private var size = CGSize.zero
+    /// Where the picture stood when two fingers came down.
+    @State private var pinchedFrom: StagePlacement?
+    /// Where the picture stood when a finger began to move it, and how far that finger had
+    /// already gone: it may have been one of the two that pinched.
+    @State private var movedFrom: (placement: StagePlacement, translation: CGSize)?
+    @GestureState private var isPinching = false
+    @GestureState private var isMoving = false
+
+    /// How far past the frame's sides and top the enlarged picture may be seen.
+    private static let reach = Theme.screenPadding
+    private static let rest = Animation.spring(duration: 0.32, bounce: 0.12)
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(placement.scale)
+            .offset(placement.offset)
+            // The frame the picture is seen through stays where it is. It is as large as
+            // everything the picture reaches at rest, so nothing changes until it grows.
+            .padding(.bottom, bleed)
+            .padding([.horizontal, .top], Self.reach)
+            .mask {
+                StageWindow(
+                    strength: min(max((placement.scale - 1) / 0.25, 0), 1),
+                    top: Self.reach + top,
+                    bottom: bleed
+                )
+            }
+            .padding(.bottom, -bleed)
+            .padding([.horizontal, .top], -Self.reach)
+            .contentShape(Rectangle())
+            .onGeometryChange(for: CGSize.self) { proxy in
+                proxy.size
+            } action: { new in
+                size = new
+            }
+            // The pinch goes on after the move, so that it is taken along with it and with the
+            // page's own scrolling, never instead of them.
+            .gesture(isEnlarged ? move : nil)
+            .simultaneousGesture(pinch)
+            .onTapGesture(count: 2) { point in
+                let next = placement.isEnlarged
+                    ? StagePlacement()
+                    : StagePlacement().pinched(by: StagePlacement.tapped, around: point, in: size).settled(in: size)
+                rest(in: next)
+            }
+            .onChange(of: isPinching) { _, isDown in
+                if !isDown {
+                    pinchedFrom = nil
+                    rest(in: placement.settled(in: size))
+                }
+            }
+            .onChange(of: isMoving) { _, isDown in
+                if !isDown {
+                    movedFrom = nil
+                    rest(in: placement.settled(in: size))
+                }
+            }
+            .onChange(of: view) {
+                pinchedFrom = nil
+                movedFrom = nil
+                rest(in: StagePlacement())
+            }
+    }
+
+    private func rest(in next: StagePlacement) {
+        withAnimation(Self.rest) {
+            placement = next
+            isEnlarged = next.isEnlarged
+        }
+    }
+
+    private var pinch: some Gesture {
+        MagnifyGesture()
+            .updating($isPinching) { _, isDown, _ in
+                isDown = true
+            }
+            .onChanged { value in
+                let from = pinchedFrom ?? placement
+                pinchedFrom = from
+                // The two fingers place the picture now. A finger that stays down afterwards
+                // carries on from wherever that leaves it.
+                movedFrom = nil
+                placement = from.pinched(by: value.magnification, around: value.startLocation, in: size, give: 0.15)
+            }
+    }
+
+    private var move: some Gesture {
+        DragGesture(minimumDistance: 8)
+            .updating($isMoving) { _, isDown, _ in
+                isDown = true
+            }
+            .onChanged { value in
+                guard !isPinching else { return }
+                let from = movedFrom ?? (placement, value.translation)
+                movedFrom = from
+                placement = from.placement.moved(by: CGSize(
+                    width: value.translation.width - from.translation.width,
+                    height: value.translation.height - from.translation.height
+                ))
+            }
+    }
+}
+
+/// What the enlarged picture is seen through: it dissolves toward the top and the bottom of
+/// its frame instead of running over what stands there. At `strength` 0 it takes nothing away.
+private struct StageWindow: View {
+    let strength: Double
+    /// Points at the top that the picture stays out of.
+    let top: CGFloat
+    /// Points at the bottom that the picture stays out of.
+    let bottom: CGFloat
+
+    /// Points over which the picture dissolves.
+    private static let band: CGFloat = 36
+
+    var body: some View {
+        GeometryReader { geo in
+            let height = max(geo.size.height, 1)
+            let edge = Color.black.opacity(1 - strength)
+            let upper = min(top / height, 0.3)
+            let lower = max(1 - bottom / height, 0.7)
+            LinearGradient(
+                stops: [
+                    .init(color: edge, location: 0),
+                    .init(color: edge, location: upper),
+                    .init(color: .black, location: min(upper + Self.band / height, 0.45)),
+                    .init(color: .black, location: max(lower - Self.band / height, 0.55)),
+                    .init(color: edge, location: lower),
+                    .init(color: edge, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 }

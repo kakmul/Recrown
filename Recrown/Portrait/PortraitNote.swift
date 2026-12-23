@@ -100,27 +100,50 @@ struct AgreementBackdrop: View {
     static let fade: CGFloat = 30
 }
 
-/// Under a portrait or the photo in its place: that it is being drawn, that it was drawn by
-/// AI, or a way to have it drawn, for a scan taken before the person was told about it.
+/// Under the photo that stands in for a portrait: that the portrait is being drawn, that it
+/// couldn't be, or a way to have it drawn, for a scan taken before the person was told about
+/// it. Once the portrait is there, this is nothing and takes no room.
 struct PortraitNote: View {
     let scan: Scan
     var store = ScanStore.shared
+    /// Room above the note, which goes when the note does.
+    var top: CGFloat = 0
     var studio = PortraitStudio.shared
 
+    /// What there is to say.
+    enum Kind: Equatable {
+        case drawing
+        case failed(String)
+        case offer
+    }
+
+    static func kind(isCovered: Bool, isDrawn: Bool, status: PortraitStudio.Status, hasAgreed: Bool) -> Kind? {
+        guard isCovered, !isDrawn else { return nil }
+        switch status {
+        case .drawing: return .drawing
+        case .failed(let reason): return .failed(reason)
+        case .idle: return hasAgreed ? nil : .offer
+        }
+    }
+
     var body: some View {
-        if studio.covers(scan, in: store) {
-            content
+        let kind = Self.kind(
+            isCovered: studio.covers(scan, in: store),
+            isDrawn: studio.pictures(of: scan).clear != nil,
+            status: studio.status(of: scan),
+            hasAgreed: studio.hasAgreed
+        )
+        if let kind {
+            content(kind)
                 .frame(maxWidth: .infinity)
+                .padding(.top, top)
         }
     }
 
     @ViewBuilder
-    private var content: some View {
-        if studio.pictures(of: scan).clear != nil {
-            Label("Drawn by AI from your photos", systemImage: "sparkles")
-                .font(.footnote)
-                .foregroundStyle(Theme.inkSecondary)
-        } else if studio.status(of: scan) == .drawing {
+    private func content(_ kind: Kind) -> some View {
+        switch kind {
+        case .drawing:
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
@@ -129,7 +152,7 @@ struct PortraitNote: View {
             .font(.footnote)
             .foregroundStyle(Theme.inkSecondary)
             .accessibilityElement(children: .combine)
-        } else if case .failed(let reason) = studio.status(of: scan) {
+        case .failed(let reason):
             VStack(spacing: 2) {
                 note(reason)
                 Button("Try the portrait again") {
@@ -137,7 +160,7 @@ struct PortraitNote: View {
                 }
                 .buttonStyle(QuietButtonStyle())
             }
-        } else if !studio.hasAgreed {
+        case .offer:
             VStack(spacing: 2) {
                 Button("Send photos and draw my portrait") {
                     studio.agree()

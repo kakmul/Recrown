@@ -3,7 +3,8 @@ import SwiftUI
 /// What a finished scan holds, shown once it has been saved. Everything on it is something
 /// the scan really contains: its views, when they were taken, what the photo check found and
 /// when the next scan is due. It makes no claim about the hair itself. The views of a first
-/// scan are shown the way they are drawn from the photos, and the page says so.
+/// scan are shown the way they are drawn from the photos; the words above "Start scan" said
+/// they would be, and this page doesn't repeat it. The large view can be pinched larger.
 struct ScanSummaryView: View {
     let scan: Scan
     var profile: UserProfile?
@@ -44,10 +45,10 @@ struct ScanSummaryView: View {
                     PortraitStage(scan: scan, angle: angle, store: store, bleed: 40)
                         .frame(height: 340)
                         .frame(maxWidth: .infinity)
+                        .stageZoom(bleed: 40, resetOn: angle)
                         .padding(.top, 24)
                         .reveal(appeared, delay: 0.06)
-                    PortraitNote(scan: scan, store: store)
-                        .padding(.top, 14)
+                    PortraitNote(scan: scan, store: store, top: 14)
                         .reveal(appeared, delay: 0.08)
                     photoRow
                         .padding(.top, 16)

@@ -9,6 +9,10 @@ struct ScanExplainerStep: View {
     var scan: Scan?
     var store = ScanStore.shared
 
+    /// The view that is shown large, once one of the small ones was tapped: the scan's cover
+    /// until then.
+    @State private var angle: ScanAngle?
+
     private struct Stage: Identifiable {
         let id: Int
         let title: String
@@ -91,16 +95,26 @@ struct ScanExplainerStep: View {
     @ViewBuilder
     private var picture: some View {
         if let scan {
+            let shown = angle ?? scan.cover
             VStack(spacing: 14) {
                 // Tall enough for the head to fill the stage, so the hair can be seen well.
-                PortraitStage(scan: scan, store: store, bleed: 50, isScanning: true)
+                // It can be pinched larger; the top of the stage lies under the header.
+                PortraitStage(scan: scan, angle: shown, store: store, bleed: 50, isScanning: true)
                     .frame(height: 420)
+                    .stageZoom(bleed: 50, top: 24, resetOn: shown)
                 PortraitNote(scan: scan, store: store)
-                PortraitStrip(scan: scan, store: store, spacing: 8, cornerRadius: 10)
-                    .frame(height: 72)
+                PortraitStrip(
+                    scan: scan,
+                    store: store,
+                    spacing: 8,
+                    cornerRadius: 10,
+                    selection: Binding { shown } set: { angle = $0 }
+                )
+                .frame(height: 72)
             }
             // The stage keeps some room above the hair, which the header already gives.
             .padding(.top, -28)
+            .sensoryFeedback(.selection, trigger: angle)
         } else {
             HeadPicture(look: .turned, bleed: 110)
                 .frame(height: 300)

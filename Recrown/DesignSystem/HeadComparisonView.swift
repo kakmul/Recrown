@@ -31,12 +31,6 @@ struct HeadComparisonView: View {
             }
         }
         .animation(.easeInOut(duration: 0.6), value: portraits)
-        .overlay(alignment: .top) {
-            Text("Illustration only, not a real result.")
-                .font(.system(.caption2))
-                .foregroundStyle(Theme.inkSecondary.opacity(0.85))
-                .allowsHitTesting(false)
-        }
     }
 
     private func tag(_ title: String, color: Color) -> some View {
