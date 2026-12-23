@@ -31,6 +31,8 @@ final class MainModel {
     var tab: MainTab
     var isScanning = false
     var showsPaywall = false
+    /// Whether the streak sheet is up.
+    var showsStreak = false
     /// Every scan on this phone, oldest first.
     private(set) var scans: [Scan]
 
@@ -56,6 +58,18 @@ final class MainModel {
         // Its copy in the cloud goes with it.
         CloudSync.shared.scanRemoved(scan, from: store)
         reload()
+    }
+
+    /// Ticks a treatment off, or takes the tick away again. When that makes the streak
+    /// longer, the streak sheet comes up, a moment later so the tick is seen first.
+    func toggle(_ treatment: Treatment, on day: Date, in routine: RoutineStore, daily: [Treatment]) {
+        let before = routine.log.streak(daily: daily)
+        routine.toggle(treatment, on: day)
+        guard routine.log.streak(daily: daily) > before else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            showsStreak = true
+        }
     }
 
     /// "Baseline" for the first scan, "Scan 3" for the third.
@@ -153,6 +167,9 @@ struct MainTabView: View {
             PaywallView(profile: profile, entry: .upgrade, scan: main.baseline, scans: main.store) {
                 main.showsPaywall = false
             }
+        }
+        .sheet(isPresented: $main.showsStreak) {
+            StreakSheet(log: routine.log, daily: profile.dailyTreatments)
         }
         .task(id: ReminderInputs(enabled: profile.remindersEnabled, cadence: profile.cadence, lastScan: main.latest?.date)) {
             await ScanReminders.sync(

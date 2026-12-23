@@ -6,6 +6,7 @@ struct RoutineView: View {
     let profile: UserProfile
     var onUpdateProfile: (UserProfile) -> Void
 
+    @Environment(MainModel.self) private var main
     @Environment(RoutineStore.self) private var routine
     @State private var day = Calendar.current.startOfDay(for: .now)
     @State private var editsRoutine = false
@@ -143,7 +144,7 @@ struct RoutineView: View {
                         RowDivider(inset: 62)
                     }
                     RoutineRow(treatment: treatment, isDone: done.contains(treatment)) {
-                        routine.toggle(treatment, on: day)
+                        main.toggle(treatment, on: day, in: routine, daily: daily)
                     }
                 }
             }
@@ -244,6 +245,7 @@ struct EditorSheet<Content: View>: View {
 #if DEBUG
 #Preview {
     RoutineView(profile: .sample, onUpdateProfile: { _ in })
+        .environment(MainModel())
         .environment(RoutineStore(defaults: nil))
 }
 #endif

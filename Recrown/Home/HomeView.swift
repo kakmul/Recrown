@@ -111,7 +111,7 @@ struct HomeView: View {
             if !daily.isEmpty {
                 let streak = routine.log.streak(daily: daily)
                 Button {
-                    main.tab = .routine
+                    main.showsStreak = true
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "flame.fill")
@@ -129,7 +129,7 @@ struct HomeView: View {
                 .buttonStyle(PressScaleStyle())
                 .animation(.snappy(duration: 0.22), value: streak)
                 .accessibilityLabel(streak == 1 ? "1-day streak" : "\(streak)-day streak")
-                .accessibilityHint("Opens your routine")
+                .accessibilityHint("Shows your streak")
             }
         }
     }
@@ -351,7 +351,7 @@ struct HomeView: View {
                     ForEach(daily) { treatment in
                         RowDivider(inset: 16)
                         RoutineRow(treatment: treatment, isDone: done.contains(treatment)) {
-                            routine.toggle(treatment, on: day)
+                            main.toggle(treatment, on: day, in: routine, daily: daily)
                         }
                     }
                 }
